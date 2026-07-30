@@ -129,8 +129,8 @@ through the command-line interfaces of the tracked entry points.
 | Unified pretraining | Uni-Mol molecular pretraining corpus: approximately 19 million molecules with RDKit-generated conformers | [Uni-Mol data release](https://github.com/deepmodeling/Uni-Mol/blob/main/unimol/README.md#uni-mols-3d-conformation-data) |
 | ADMET | PharmaBench: eleven classification/regression tasks using its supplied scaffold split labels | [PharmaBench dataset](https://doi.org/10.6084/m9.figshare.25559469.v1) |
 | Conformer generation | GEOM-Drugs conformer ensembles | [GEOM dataset](https://doi.org/10.7910/DVN/JNGTDF) |
-| Binding affinity and RT Docking | PDBbind general set v2020 | [PDBbind website](http://www.pdbbind.org.cn/) |
-| Binding-affinity evaluation | CASF-2016 core set | [CASF-2016 website](http://www.pdbbind.org.cn/casf.php) |
+| Binding affinity and RT Docking | PDBbind general set v2020 | [PDBbind website](https://www.pdbbind-plus.org.cn/) |
+| Binding-affinity evaluation | CASF-2016 core set | [CASF-2016 website](https://www.pdbbind-plus.org.cn/) |
 | RT Docking split | Time split and no-ligand-overlap training subset introduced by EquiBind | [EquiBind split source](https://github.com/HannesStark/EquiBind/tree/main/data) |
 
 Locally derived inputs are rebuilt from those sources with tracked code:
