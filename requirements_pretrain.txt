@@ -1,5 +1,5 @@
-# Reproducible environment for unified pretraining and all maintained
-# downstream tasks. Verified with Python 3.10 and CUDA 12.8.
+# Reproducible environment for 3D-MPG pretraining and all maintained downstream
+# tasks. Verified with Python 3.10 and CUDA 12.8.
 #
 # PyTorch and every compiled PyG extension must use the same CUDA/PyTorch ABI.
 # For a CPU-only machine or a different CUDA driver, replace this block with
@@ -32,6 +32,5 @@ networkx==3.4.2
 tqdm==4.67.1
 wandb==0.23.1
 
-# Used by the optional DiffDock/GNINA data-preparation helper. That helper also
-# requires the upstream baseline's local datasets.pdbbind module.
+# Used by the optional DiffDock/GNINA integration.
 biopandas==0.5.1

@@ -1,17 +1,14 @@
-# PointCloud: Unified 3D Molecular Representation Learning
+# 3D-MPG: Unified 3D Molecular Representation Learning
 
-PointCloud is a research codebase for learning transferable molecular
+3D-MPG is a research framework for learning transferable molecular
 representations from atom types and three-dimensional coordinates. A shared
 E(3)-equivariant `EMolGNet` encoder is pretrained with complementary denoising,
 compatibility scoring, and rigid-pose refinement objectives, then transferred
 to molecular property prediction, conformer generation, protein–ligand
 affinity prediction, and docking.
 
-This repository is source-only. Datasets, model parameters, generated
-structures, logs, paper files, and exploratory projects are intentionally
-excluded from version control. The commands below use paths relative to the
-repository or to the script that launches them; no machine-specific absolute
-path is required.
+All commands use paths relative to the repository or to the script that
+launches them; no machine-specific absolute path is required.
 
 ## Scope
 
@@ -25,10 +22,6 @@ The maintained workflows are:
 | Binding affinity | PDBbind complexes and pose decoys | Predicted pK and pose-aware representation | `affinityV2/train.py` |
 | Docking RT initialization | Ligand and receptor structures | Ligand rigid transform | `docking/train_rt.py` |
 | Docking pose learning | Native and decoy complex poses | Pose scorer or pose refiner | `docking/docking_code/` |
-
-`IMP/` and `QM9/` are local experimental workspaces and are not part of the
-Git project. The maintained docking implementation is consolidated under
-`docking/`.
 
 ## Method overview
 
@@ -68,7 +61,7 @@ describing pretraining results or transfer claims.
 ## Repository layout
 
 ```text
-pointcloud/
+3D-MPG/
 ├── models/                  # Shared EMolGNet and unified pretraining model
 ├── data/                    # LMDB reader
 ├── utils/                   # Molecular feature and coordinate utilities
@@ -81,10 +74,6 @@ pointcloud/
 └── requirements_pretrain.txt
 ```
 
-Generated checkpoints, data, predictions, and logs are ignored by Git. Keep
-them in the locations documented below or pass an explicit relative path to
-the corresponding Python command.
-
 ## Environment
 
 The reference environment uses Linux, Python 3.10, PyTorch 2.8.0, and CUDA
@@ -92,8 +81,8 @@ The reference environment uses Linux, Python 3.10, PyTorch 2.8.0, and CUDA
 `requirements_pretrain.txt` use the same PyTorch/CUDA ABI.
 
 ```bash
-conda create -n pointcloud python=3.10 -y
-conda activate pointcloud
+conda create -n 3d-mpg python=3.10 -y
+conda activate 3d-mpg
 python -m pip install --upgrade pip
 python -m pip install -r requirements_pretrain.txt
 ```
@@ -116,7 +105,7 @@ commands on `PATH`:
 | Program | Used for |
 |---|---|
 | AutoDock Vina | Offline pose-decoy generation |
-| MGLTools (`pythonsh`, `prepare_ligand4.py`, `prepare_receptor4.py`) | PDBQT preparation |
+| MGLTools | PDBQT preparation |
 | GNINA or smina | Docking baselines and model-initialized local search |
 | Open Babel (`obabel`, `obrms`) | Structure conversion and optional RMSD evaluation |
 | Reduce | Optional receptor protonation/preparation |
@@ -124,35 +113,14 @@ commands on `PATH`:
 These external tools are not required for unified pretraining, ADMET, or
 native-only affinity data loading.
 
-## Data organization
+## Data interfaces
 
-No benchmark data are distributed in this repository. Obtain each dataset
-under its original license and record its version, download date, and checksum.
-The launchers expect the following layout:
+Obtain each benchmark from its official source under the applicable license.
+For formal experiments, record the dataset release, download date, checksum,
+and exact split identifiers. Runtime locations are configured through the
+command-line interfaces of the tracked entry points.
 
-```text
-pointcloud/
-├── ADMET/
-│   └── 3Ddata/
-│       └── <task>/manifest.csv
-├── conformationgen/
-│   └── data/conformation_generation/drugs/
-│       ├── train.lmdb
-│       ├── valid.lmdb
-│       └── test.lmdb
-└── docking/
-    └── data/
-        ├── r2020/
-        ├── CASF-2016/
-        ├── affinity_v2_r2020_pose_splits/
-        └── pdbbind_vina_pose_decoys_r2020/
-
-../pretraining_dataset/ligands/
-├── train.lmdb
-└── valid.lmdb
-```
-
-### Unified pretraining LMDB
+### Unified pretraining
 
 Each LMDB record must contain at least:
 
@@ -165,26 +133,15 @@ Each LMDB record must contain at least:
 
 Integer atom types are also accepted. Training selects a conformer, verifies
 the coordinate shape, centers the molecule, and constructs the radius graph at
-runtime. Use explicit paths when the dataset is stored elsewhere:
-
-```bash
-python train_unified.py \
-  --train_lmdb ../pretraining_dataset/ligands/train.lmdb \
-  --valid_lmdb ../pretraining_dataset/ligands/valid.lmdb \
-  --max_train_samples 1024 \
-  --max_valid_samples 256 \
-  --epochs 1 \
-  --batch_size 8 \
-  --num_workers 0 \
-  --use_lazy_loading
-```
+runtime. `train_unified.py --help` documents the training and validation LMDB
+arguments and the small-run controls.
 
 ### ADMET
 
-Each task directory contains `manifest.csv` and its conformer files. The
-manifest must provide `mol_idx`, `Smiles_unify`, `value`, `scaffold_id`,
-`scaffold_train_test_label`, and `conf_files`. The supplied test partition is
-kept fixed; validation scaffolds are held out from the training partition.
+The ADMET loader consumes conformer records with molecule identifiers, unified
+SMILES, labels, scaffold identifiers, supplied train/test membership, and
+conformer references. The supplied test partition is kept fixed; validation
+scaffolds are held out from the training partition.
 
 ### PDBbind and CASF
 
@@ -207,10 +164,9 @@ The maintained launcher uses two visible GPUs and a four-stage curriculum:
 bash train.sh
 ```
 
-For a small functional run, call the Python entry point directly as shown in
-the LMDB section. Checkpoints and loss records are written under the selected
-`--save_dir`; Weights & Biases logging is enabled only when `--use_wandb` is
-passed.
+For a small functional run, use the sample limits exposed by
+`train_unified.py --help`. Checkpoints and loss records are written under the
+selected output directory; Weights & Biases logging is opt-in.
 
 For downstream transfer, use an encoder state whose architecture matches the
 downstream configuration: hidden dimension 512, six layers, eight attention
@@ -219,34 +175,22 @@ source pretraining checkpoint and its Git commit with every downstream result.
 
 ### 2. ADMET fine-tuning
 
-Train one property:
+Inspect the single-task training interface:
 
 ```bash
-python ADMET/train.py \
-  --task ames \
-  --device cuda:0 \
-  --epochs 100 \
-  --batch-size 16 \
-  --pretrained epoch_3_encoder.pt
+python ADMET/train.py --help
 ```
 
-Train the maintained set of eleven tasks:
+Inspect the maintained eleven-task runner:
 
 ```bash
-python ADMET/run_all_tasks.py \
-  --device cuda:0 \
-  --pretrained epoch_3_encoder.pt \
-  --continue-on-error
+python ADMET/run_all_tasks.py --help
 ```
 
-Evaluate a selected checkpoint without retraining:
+Inspect checkpoint-only evaluation:
 
 ```bash
-python ADMET/test.py \
-  --task ames \
-  --checkpoint ADMET/outputs/ames/best.pt \
-  --conformer-mode mean \
-  --device cuda:0
+python ADMET/test.py --help
 ```
 
 Report ROC-AUC, PR-AUC, F1, and accuracy for classification tasks; report RMSE,
@@ -354,7 +298,7 @@ Every formal run should retain:
 git commit
 Python, PyTorch, CUDA, and GPU versions
 complete command line
-random seeds and data split files
+random seeds and data split identifiers
 dataset release and checksums
 pretrained-checkpoint checksum and provenance
 epoch-level training/validation metrics
@@ -371,9 +315,8 @@ python -c "import torch; print(torch.__version__, torch.version.cuda)"
 python -m pip freeze
 ```
 
-Do not commit the resulting environment dump, checkpoints, data, or prediction
-files to this source-only repository; archive them with the corresponding
-experiment artifact instead.
+Archive the resulting environment record with the corresponding experiment
+artifact.
 
 ## Validation
 
@@ -381,9 +324,8 @@ The following checks cover imports, command-line interfaces, affinity design
 constraints, and docking geometry:
 
 ```bash
-python -m compileall \
-  -x 'docking/data/CASF-2016|ADMET/referencecode|docking/test/compare' \
-  models data utils ADMET conformationgen affinityV2 docking
+git ls-files -z '*.py' ':!docking/data/CASF-2016/**' |
+  xargs -0 python -m py_compile
 
 python -m affinityV2.check_design
 
@@ -392,13 +334,12 @@ python -m unittest \
   docking.test.test_protein_receptor
 ```
 
-The excluded CASF power-analysis utilities are upstream Python 2 scripts, not
-maintained Python 3 modules. The repository's Python evaluators generate the
-prediction files and summary metrics used by the maintained workflow.
+The excluded CASF power-analysis utilities use the upstream Python 2 syntax.
+The maintained Python evaluators generate predictions and summary metrics.
 
 For a new environment, also run every `--help` command from the Environment
 section before allocating GPUs. Full training tests require the corresponding
-datasets and are intentionally not part of the source-only repository.
+datasets.
 
 ## Responsible interpretation
 
