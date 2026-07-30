@@ -9,7 +9,9 @@ that can be fed directly to a backbone that builds edges internally.
 from __future__ import annotations
 
 import pickle
+import sys
 from functools import lru_cache
+from pathlib import Path
 from typing import Dict, List, Optional
 
 import lmdb
@@ -19,7 +21,11 @@ import contextlib
 from torch.utils.data import Dataset
 from torch_geometric.data import Data
 
-from molecular_utils import ATOM_TYPE_DICT
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from utils.molecular_utils import ATOM_TYPE_DICT
 
 @contextlib.contextmanager
 def numpy_seed(seed, *addl_seeds):

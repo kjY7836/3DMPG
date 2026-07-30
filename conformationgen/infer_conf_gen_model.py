@@ -28,8 +28,8 @@ for path in (MODULE_DIR, PROJECT_ROOT):
         sys.path.insert(0, str(path))
 
 from conf_gen_model import ConformerRecycleFineTuner, RecycleFineTuneConfig
-from molecular_utils import ATOM_TYPE_DICT
 from model_factory import build_conformer_backbone, normalize_train_model
+from utils.molecular_utils import ATOM_TYPE_DICT
 
 
 def parse_args() -> argparse.Namespace:
