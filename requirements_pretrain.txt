@@ -34,3 +34,8 @@ wandb==0.23.1
 
 # Used by the optional DiffDock/GNINA integration.
 biopandas==0.5.1
+
+# External command required by RT Docking receptor preparation. Reduce is a
+# compiled Bioconda program, not a pip package; install it in the same
+# environment after installing this file:
+# conda install -n MPG -c conda-forge -c bioconda reduce=4.15

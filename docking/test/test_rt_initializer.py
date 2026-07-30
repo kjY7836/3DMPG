@@ -674,7 +674,7 @@ def _resolve_smina_bin(path: str) -> str:
     if p.exists():
         if not os.access(p, os.X_OK):
             raise PermissionError(f"smina binary is not executable: {p}")
-        return str(p)
+        return str(p.resolve())
     found = shutil.which(path)
     if found:
         return found
