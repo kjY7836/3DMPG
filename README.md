@@ -345,16 +345,13 @@ artifact.
 
 ## Validation
 
-The following checks cover imports, command-line interfaces, affinity design
-constraints, and docking geometry:
+The following checks cover imports and command-line interfaces:
 
 ```bash
 git ls-files -z '*.py' |
   xargs -0 python -m py_compile
 
-python -m unittest \
-  docking.test.test_rt_initializer_shared_samples \
-  docking.test.test_protein_receptor
+python docking/test/test_rt_initializer.py --help
 ```
 
 The maintained Python evaluators generate predictions and summary metrics

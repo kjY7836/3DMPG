@@ -98,6 +98,8 @@
 # Explicitly excluded reference/vendor repositories.
 /ADMET/referencecode/
 /docking/test/compare/
+/docking/test/prepare_equibind_official_test.sh
+/docking/test/run_equibind_official_timesplit.sh
 /IMP/
 /QM9/
 /smina/
