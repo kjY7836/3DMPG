@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Generate PDBbind train/valid docking-decoy LMDBs with Vina/QVina.
 
-Input is the local P-L style directory:
+Input is a PDBbind-style directory:
 
-    docking/data/P-L/<year-or-split>/<pdbid>/<pdbid>_ligand.mol2
-    docking/data/P-L/<year-or-split>/<pdbid>/<pdbid>_protein.pdb
-    docking/data/P-L/<year-or-split>/<pdbid>/<pdbid>_pocket.pdb
+    <pdbbind-root>/<pdbid>/<pdbid>_ligand.mol2
+    <pdbbind-root>/<pdbid>/<pdbid>_protein.pdb
+    <pdbbind-root>/<pdbid>/<pdbid>_pocket.pdb
 
 The script runs docking for train/valid complexes only and writes:
 
@@ -91,7 +91,7 @@ def _maybe_repo_path(path: str) -> str:
         return p
     if os.path.exists(p):
         return p
-    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
     q = os.path.join(root, p)
     return q if os.path.exists(q) else p
 
@@ -727,7 +727,7 @@ def main() -> None:
         "command_timeout": float(args.command_timeout),
         "train_codes": [x.code for x in train],
         "valid_codes": [x.code for x in valid],
-        "note": "Generated from local PDBbind/P-L only. No test LMDB is written. CASF codes are excluded when --exclude_casf_root is present.",
+        "note": "Generated from local PDBbind only. No test LMDB is written. CASF codes are excluded when --exclude_casf_root is present.",
     }
     if bool(args.dry_run):
         print(json.dumps(manifest, ensure_ascii=False, indent=2)[:8000])

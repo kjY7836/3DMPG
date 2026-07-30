@@ -101,3 +101,17 @@
 /IMP/
 /QM9/
 /smina/
+
+# Dataset roots are always local, even when they contain source-like files.
+/ADMET/data/
+/ADMET/3Ddata/
+/conformationgen/data/
+/conformation_generation/
+/docking/data/
+/docking/data_splits/
+/pretraining_dataset/
+/PDBbind/
+/CASF-2016/
+/GEOM/
+/PharmaBench/
+/article/

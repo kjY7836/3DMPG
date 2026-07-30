@@ -1,4 +1,4 @@
-# Reproducible environment for 3D-MPG pretraining and all maintained downstream
+# Reproducible environment for 3DMPG pretraining and all maintained downstream
 # tasks. Verified with Python 3.10 and CUDA 12.8.
 #
 # PyTorch and every compiled PyG extension must use the same CUDA/PyTorch ABI.

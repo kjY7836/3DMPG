@@ -1,6 +1,6 @@
-# 3D-MPG: Unified 3D Molecular Representation Learning
+# 3DMPG
 
-3D-MPG is a research framework for learning transferable molecular
+3DMPG is a research framework for learning transferable molecular
 representations from atom types and three-dimensional coordinates. A shared
 E(3)-equivariant `EMolGNet` encoder is pretrained with complementary denoising,
 compatibility scoring, and rigid-pose refinement objectives, then transferred
@@ -21,7 +21,6 @@ The maintained workflows are:
 | Conformer generation | Train/validation/test conformer LMDBs | Recycled coordinate generator | `conformationgen/train_conf_gen_model.py` |
 | Binding affinity | PDBbind complexes and pose decoys | Predicted pK and pose-aware representation | `affinityV2/train.py` |
 | Docking RT initialization | Ligand and receptor structures | Ligand rigid transform | `docking/train_rt.py` |
-| Docking pose learning | Native and decoy complex poses | Pose scorer or pose refiner | `docking/docking_code/` |
 
 ## Method overview
 
@@ -61,7 +60,7 @@ describing pretraining results or transfer claims.
 ## Repository layout
 
 ```text
-3D-MPG/
+3DMPG/
 ├── models/                  # Shared EMolGNet and unified pretraining model
 ├── data/                    # LMDB reader
 ├── utils/                   # Molecular feature and coordinate utilities
@@ -69,8 +68,9 @@ describing pretraining results or transfer claims.
 ├── train.sh                 # Reproducible two-GPU pretraining launcher
 ├── ADMET/                   # Eleven molecular-property tasks
 ├── conformationgen/         # Conformer fine-tuning, inference, and metrics
-├── affinityV2/              # Pose-aware affinity training and CASF evaluation
-├── docking/                 # RT initialization, pose scoring, and refinement
+├── affinityV2/              # Affinity training, data preparation, CASF evaluation
+│   └── data_preparation/    # Split-matched Vina pose-decoy generation
+├── docking/                 # RT initialization and docking evaluation
 └── requirements_pretrain.txt
 ```
 
@@ -81,8 +81,8 @@ The reference environment uses Linux, Python 3.10, PyTorch 2.8.0, and CUDA
 `requirements_pretrain.txt` use the same PyTorch/CUDA ABI.
 
 ```bash
-conda create -n 3d-mpg python=3.10 -y
-conda activate 3d-mpg
+conda create -n 3dmpg python=3.10 -y
+conda activate 3dmpg
 python -m pip install --upgrade pip
 python -m pip install -r requirements_pretrain.txt
 ```
@@ -115,10 +115,36 @@ native-only affinity data loading.
 
 ## Data interfaces
 
-Obtain each benchmark from its official source under the applicable license.
-For formal experiments, record the dataset release, download date, checksum,
-and exact split identifiers. Runtime locations are configured through the
-command-line interfaces of the tracked entry points.
+3DMPG is a source-only repository: datasets, molecular/protein structures,
+split lists, generated LMDBs, checkpoints, and benchmark packages are excluded
+from Git. Obtain public inputs from the sources below under their applicable
+licenses. For formal experiments, record the dataset release, download date,
+checksum, and exact split identifiers. Runtime locations are configured
+through the command-line interfaces of the tracked entry points.
+
+### Datasets
+
+| Workflow | Dataset and role | Source |
+|---|---|---|
+| Unified pretraining | Uni-Mol molecular pretraining corpus: approximately 19 million molecules with RDKit-generated conformers | [Uni-Mol data release](https://github.com/deepmodeling/Uni-Mol/blob/main/unimol/README.md#uni-mols-3d-conformation-data) |
+| ADMET | PharmaBench: eleven classification/regression tasks using its supplied scaffold split labels | [PharmaBench dataset](https://doi.org/10.6084/m9.figshare.25559469.v1) |
+| Conformer generation | GEOM-Drugs conformer ensembles | [GEOM dataset](https://doi.org/10.7910/DVN/JNGTDF) |
+| Binding affinity | PDBbind general set v2020 for training/validation; CASF-2016 core set only for final scoring evaluation | [PDBbind](http://www.pdbbind.org.cn/) · [CASF-2016](https://doi.org/10.1021/acs.jcim.8b00545) |
+| RT Docking | PDBbind v2020 complexes with the time split and no-ligand-overlap training subset introduced by EquiBind | [PDBbind](http://www.pdbbind.org.cn/) · [EquiBind split source](https://github.com/HannesStark/EquiBind/tree/main/data) |
+
+Locally derived inputs are rebuilt from those sources with tracked code:
+
+| Derived input | Reproduction entry point |
+|---|---|
+| PharmaBench 3D conformers | `python ADMET/smiles_to_3d.py --help` |
+| Leakage-controlled Affinity V2 identifiers | `python -m affinityV2.export_pose_split_codes --help` |
+| Split-matched Vina pose decoys | `bash affinityV2/prepare_pose_decoys_v2.sh` or `bash affinityV2/prepare_pose_decoys_v2_kikd.sh` |
+| Optional native-complex cache | `python -m affinityV2.prepare_native_cache --help` |
+
+The affinity preparation scripts dock only the fixed PDBbind
+training/validation identifiers and exclude CASF codes. RT Docking reads the
+licensed PDBbind structures directly and uses the public EquiBind split
+identifiers. Dataset licenses also govern locally derived artifacts.
 
 ### Unified pretraining
 
@@ -249,16 +275,8 @@ Train the learned rigid-transform initializer on the time split:
 bash docking/train_pdbbind_timesplit_rt.sh
 ```
 
-Train pose refinement or pose scoring:
-
-```bash
-bash docking/docking_code/pose_refine.sh
-bash docking/docking_code/pose_score_pdbbind_vina.sh
-```
-
 The RT initializer predicts one rigid transform from a ligand conformer and a
-receptor representation. Pose scoring and pose refinement are separate
-objectives. When reporting docking results, distinguish:
+receptor representation. When reporting docking results, distinguish:
 
 - cognate redocking from blind docking;
 - model-only pose initialization from search-engine-refined poses;
@@ -324,7 +342,7 @@ The following checks cover imports, command-line interfaces, affinity design
 constraints, and docking geometry:
 
 ```bash
-git ls-files -z '*.py' ':!docking/data/CASF-2016/**' |
+git ls-files -z '*.py' |
   xargs -0 python -m py_compile
 
 python -m affinityV2.check_design
@@ -334,8 +352,8 @@ python -m unittest \
   docking.test.test_protein_receptor
 ```
 
-The excluded CASF power-analysis utilities use the upstream Python 2 syntax.
-The maintained Python evaluators generate predictions and summary metrics.
+The maintained Python evaluators generate predictions and summary metrics
+without vendoring a benchmark data package.
 
 For a new environment, also run every `--help` command from the Environment
 section before allocating GPUs. Full training tests require the corresponding

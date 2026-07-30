@@ -16,7 +16,7 @@ python -m affinityV2.export_pose_split_codes \
   --internal_test_fraction 0.0
 
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-python ../docking/docking_code/docking_decoy_builder/build_pdbbind_vina_train_valid_lmdb.py \
+python data_preparation/build_pdbbind_vina_train_valid_lmdb.py \
   --pdbbind_root ../docking/data/r2020 \
   --output_dir ../docking/data/pdbbind_vina_pose_decoys_r2020 \
   --work_dir ../docking/data/pdbbind_vina_pose_decoys_r2020_work \
