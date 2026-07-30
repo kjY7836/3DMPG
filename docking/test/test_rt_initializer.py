@@ -30,9 +30,9 @@ POINTCLOUD_ROOT = V3_ROOT.parent
 if str(POINTCLOUD_ROOT) not in sys.path:
     sys.path.insert(0, str(POINTCLOUD_ROOT))
 
-from dockingV3.losses import make_oracle_rt
-from dockingV3.modeling import RTInitializerConfig, RTInitializerModel
-from dockingV3.pdbbind_dataset import ATOM_TYPE, PdbbindPLRTDataset, _parse_protein_pdb, collate_rt_samples
+from docking.losses import make_oracle_rt
+from docking.modeling import RTInitializerConfig, RTInitializerModel
+from docking.pdbbind_dataset import ATOM_TYPE, PdbbindPLRTDataset, _parse_protein_pdb, collate_rt_samples
 
 
 try:

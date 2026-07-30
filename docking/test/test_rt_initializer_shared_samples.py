@@ -7,14 +7,14 @@ from unittest.mock import patch
 import torch
 from torch_geometric.data import Data
 
-from dockingV3.pdbbind_dataset import (
+from docking.pdbbind_dataset import (
     ATOM_TYPE,
     RTSample,
     _reorder_conformers_to_reference,
     _stable_conformer_seed,
     _training_random_rt,
 )
-from dockingV3.test import test_rt_initializer as rt
+from docking.test import test_rt_initializer as rt
 
 
 class _RecordingDataset:

@@ -22,7 +22,7 @@ try:
         unweighted_kabsch,
     )
 except ImportError:  # Allow running as a script from pointcloud/.
-    from dockingV3.geometry import (
+    from docking.geometry import (
         apply_rt,
         batch_size_from_batch,
         center_by_graph,

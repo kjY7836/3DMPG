@@ -3,13 +3,13 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-if [[ ! -d "../../docking/data/r2020" ]]; then
-  echo "missing PDBBind source root: ../../docking/data/r2020" >&2
+if [[ ! -d "../data/r2020" ]]; then
+  echo "missing PDBBind source root: ../data/r2020" >&2
   exit 1
 fi
 # Symlinks are created several directories below the current working directory.
 # Canonicalize the source root so links remain valid in the target tree.
-SOURCE_ROOT="$(realpath -e -- "../../docking/data/r2020")"
+SOURCE_ROOT="$(realpath -e -- "../data/r2020")"
 
 run_reduce_to_file() {
   local mode="$1"

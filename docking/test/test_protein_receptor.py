@@ -7,10 +7,10 @@ import unittest
 
 import torch
 
-from dockingV3.geometry import rotation_geodesic
-from dockingV3.losses import compute_ot_emd, intersection_loss
-from dockingV3.pdbbind_dataset import _parse_protein_pdb
-from dockingV3.test.test_rt_initializer import _equibind_receptor_pdb, _equibind_source_receptor_path
+from docking.geometry import rotation_geodesic
+from docking.losses import compute_ot_emd, intersection_loss
+from docking.pdbbind_dataset import _parse_protein_pdb
+from docking.test.test_rt_initializer import _equibind_receptor_pdb, _equibind_source_receptor_path
 
 
 def _atom_line(serial: int, name: str, chain: str, resseq: int, xyz: tuple[float, float, float]) -> str:

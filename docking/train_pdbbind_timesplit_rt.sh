@@ -5,7 +5,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 CUDA_VISIBLE_DEVICES=0 exec python \
   train_rt.py \
-  --data_root ../docking/data/r2020 \
+  --data_root data/r2020 \
   --init_weights ../unified_encoder_init.pt \
   --train_split_file data_splits/timesplit_no_lig_overlap_train.txt \
   --val_split_file data_splits/timesplit_no_lig_overlap_val.txt \

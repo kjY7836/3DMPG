@@ -2,7 +2,7 @@
 
 Mirrors the EMolGNet hyper-parameters used by models/unified_model.py and writes
 an encoder-only checkpoint with encoder.* keys by default. This default can be
-loaded by affinity / dockingV3 and is also recognized by the conformation
+loaded by affinity / docking and is also recognized by the conformation
 generation fine-tuner, which maps encoder.* to backbone.encoder.*. Use
 --no-keep-prefix only when a bare EMolGNet encoder state_dict is required.
 """

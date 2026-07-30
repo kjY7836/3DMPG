@@ -11,7 +11,7 @@ from torch import Tensor
 try:
     from .geometry import batch_size_from_batch, graph_mean, per_graph_rmsd, rotation_geodesic
 except ImportError:
-    from dockingV3.geometry import batch_size_from_batch, graph_mean, per_graph_rmsd, rotation_geodesic
+    from docking.geometry import batch_size_from_batch, graph_mean, per_graph_rmsd, rotation_geodesic
 
 
 def pose_mse_loss(pred_pos: Tensor, target_pos: Tensor, batch: Optional[Tensor] = None) -> Tensor:
@@ -361,7 +361,7 @@ def make_oracle_local_rt(
     try:
         from .geometry import unweighted_kabsch
     except ImportError:
-        from dockingV3.geometry import unweighted_kabsch
+        from docking.geometry import unweighted_kabsch
 
     bsz = max(batch_size_from_batch(lig_batch, lig_pos.size(0)), batch_size_from_batch(pocket_batch, pocket_pos.size(0)))
     lig_center = graph_mean(lig_pos, lig_batch, dim_size=bsz)
@@ -384,7 +384,7 @@ def make_oracle_rt(lig_pos: Tensor, target_pos: Tensor, lig_batch: Tensor) -> tu
     try:
         from .geometry import unweighted_kabsch
     except ImportError:
-        from dockingV3.geometry import unweighted_kabsch
+        from docking.geometry import unweighted_kabsch
 
     bsz = int(lig_batch.max().item()) + 1 if lig_batch.numel() > 0 else 1
     r_list = []

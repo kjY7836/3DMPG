@@ -430,7 +430,7 @@ def _safe_pairwise_spread(points):
 
 
 def _downstream_style_ot_loss(cost, anchor_mask, valid_mask, tau=0.1):
-    """EMD coverage loss like dockingV3: detached transport plan, grad through cost."""
+    """EMD coverage loss like docking: detached transport plan, grad through cost."""
     valid = valid_mask.to(device=cost.device, dtype=torch.bool)
     losses = []
     try:

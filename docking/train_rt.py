@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
 
 """
-python pointcloud/dockingV3/train_rt.py \
+python pointcloud/docking/train_rt.py \
   --data_root pointcloud/docking/data/P-L \
-  --out_dir pointcloud/dockingV3/checkpoints \
+  --out_dir pointcloud/docking/checkpoints \
   --max_translate 5.0 \
   --batch_size 4 \
   --effective_batch_size 32 \
@@ -26,10 +26,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from dockingV3.losses import make_oracle_local_rt, make_oracle_rt, rt_initializer_loss
-from dockingV3.modeling import DEFAULT_INIT_WEIGHTS, RTInitializerConfig, RTInitializerModel
-from dockingV3.pdbbind_dataset import PdbbindPLRTDataset, collate_rt_samples
-from dockingV3.geometry import apply_rt, per_graph_rmsd
+from docking.losses import make_oracle_local_rt, make_oracle_rt, rt_initializer_loss
+from docking.modeling import DEFAULT_INIT_WEIGHTS, RTInitializerConfig, RTInitializerModel
+from docking.pdbbind_dataset import PdbbindPLRTDataset, collate_rt_samples
+from docking.geometry import apply_rt, per_graph_rmsd
 
 
 try:
@@ -304,7 +304,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Train DockingV3 RT initializer.")
     p.add_argument("--data_root", type=str, default=str(ROOT / "docking/data/r2020"))
     p.add_argument("--init_weights", type=str, default=str(DEFAULT_INIT_WEIGHTS))
-    p.add_argument("--out_dir", type=str, default=str(ROOT / "dockingV3/checkpoints"))
+    p.add_argument("--out_dir", type=str, default=str(ROOT / "docking/checkpoints"))
     p.add_argument("--max_samples", type=int, default=0)
     p.add_argument("--epochs", type=int, default=20)
     p.add_argument("--batch_size", "--batch_size_per_device", dest="batch_size", type=int, default=4)
@@ -344,8 +344,8 @@ def main() -> None:
     p.add_argument("--intersection_sigma", type=float, default=8.0)
     p.add_argument("--intersection_surface_ct", type=float, default=1.0)
     p.add_argument("--max_translate", type=float, default=5.0)
-    p.add_argument("--train_split_file", type=str, default=str(ROOT / "dockingV3/data_splits/timesplit_no_lig_overlap_train.txt"))
-    p.add_argument("--val_split_file", type=str, default=str(ROOT / "dockingV3/data_splits/timesplit_no_lig_overlap_val.txt"))
+    p.add_argument("--train_split_file", type=str, default=str(ROOT / "docking/data_splits/timesplit_no_lig_overlap_train.txt"))
+    p.add_argument("--val_split_file", type=str, default=str(ROOT / "docking/data_splits/timesplit_no_lig_overlap_val.txt"))
     p.add_argument("--seed", type=int, default=13)
     p.add_argument("--num_workers", type=int, default=4)
     p.add_argument("--prefetch_factor", type=int, default=2)

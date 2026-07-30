@@ -27,6 +27,7 @@
 
 # Keep the repository filter itself.
 !/.gitignore
+!/requirements*.txt
 
 # Never include caches, environments, generated/build trees, or experiment output.
 **/.git/
@@ -78,6 +79,7 @@
 *.pdf
 *.md
 *.markdown
+!/README.md
 *.tex
 *.doc
 *.docx
@@ -95,6 +97,7 @@
 
 # Explicitly excluded reference/vendor repositories.
 /ADMET/referencecode/
-/dockingV3/test/compare/
+/docking/test/compare/
+/IMP/
 /QM9/
 /smina/
