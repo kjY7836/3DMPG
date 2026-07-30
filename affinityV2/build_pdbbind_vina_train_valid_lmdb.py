@@ -91,7 +91,7 @@ def _maybe_repo_path(path: str) -> str:
         return p
     if os.path.exists(p):
         return p
-    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     q = os.path.join(root, p)
     return q if os.path.exists(q) else p
 

@@ -68,8 +68,7 @@ describing pretraining results or transfer claims.
 ├── train.sh                 # Reproducible two-GPU pretraining launcher
 ├── ADMET/                   # Eleven molecular-property tasks
 ├── conformationgen/         # Conformer fine-tuning, inference, and metrics
-├── affinityV2/              # Affinity training, data preparation, CASF evaluation
-│   └── data_preparation/    # Split-matched Vina pose-decoy generation
+├── affinityV2/              # Affinity training, Vina data preparation, CASF evaluation
 ├── docking/                 # RT initialization and docking evaluation
 └── requirements_pretrain.txt
 ```
@@ -139,7 +138,7 @@ Locally derived inputs are rebuilt from those sources with tracked code:
 |---|---|
 | PharmaBench 3D conformers | `python ADMET/smiles_to_3d.py --help` |
 | Leakage-controlled Affinity V2 identifiers | `python -m affinityV2.export_pose_split_codes --help` |
-| Split-matched Vina pose decoys | `bash affinityV2/prepare_pose_decoys_v2.sh` or `bash affinityV2/prepare_pose_decoys_v2_kikd.sh` |
+| Split-matched Vina pose decoys | `bash affinityV2/prepare_pose_decoys_v2.sh` (all labels) or `bash affinityV2/prepare_pose_decoys_v2.sh --kikd` |
 | Optional native-complex cache | `python -m affinityV2.prepare_native_cache --help` |
 
 The affinity preparation scripts dock only the fixed PDBbind
@@ -244,17 +243,24 @@ conformers, test-set version, and whether hydrogen atoms are included in RMSD.
 
 ### 4. Affinity prediction
 
-Generate split-matched Vina decoys once:
+Generate split-matched Vina decoys for the selected label mode:
 
 ```bash
+# All labels (Ki/Kd/IC50; default)
 bash affinityV2/prepare_pose_decoys_v2.sh
+
+# Ki/Kd only
+bash affinityV2/prepare_pose_decoys_v2.sh --kikd
 ```
 
 Train the all-label or Ki/Kd-only model:
 
 ```bash
+# All labels (default)
 bash affinityV2/train_affinity_v2.sh
-bash affinityV2/train_affinity_v2_kikd.sh
+
+# Ki/Kd only
+bash affinityV2/train_affinity_v2.sh --kikd
 ```
 
 CASF is not called after each training epoch. Run the formal CASF-2016 scoring
@@ -345,8 +351,6 @@ constraints, and docking geometry:
 ```bash
 git ls-files -z '*.py' |
   xargs -0 python -m py_compile
-
-python -m affinityV2.check_design
 
 python -m unittest \
   docking.test.test_rt_initializer_shared_samples \
