@@ -7,7 +7,6 @@ import json
 import math
 import random
 import sys
-from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -37,18 +36,141 @@ from metrics import classification_metrics, optimal_f1_threshold, regression_met
 from model import ADMETFineTuner, load_pretrained_encoder  # noqa: E402
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Fine-tune EMolGNet on 3D ADMET tasks")
-    parser.add_argument("--task", "--dataset", default="ames", choices=[*TASKS, "all"])
+# Validated defaults formerly supplied by the local multi-task launcher. Keeping
+# them next to the single-task entry point makes every property reproducible
+# without depending on an auxiliary orchestration script.
+TASK_TRAINING_DEFAULTS: dict[str, dict[str, Any]] = {
+    "ames": {
+        "epochs": 110, "batch_size": 32, "lr": 7.5e-5, "lr_decay": 0.995,
+        "dropout": 0.30, "weight_decay": 5.0e-5, "patience": 40,
+        "regression_loss": "mse", "classification_weighting": "balanced",
+        "trainable_encoder_layers": -1, "coord_update_layers": 6,
+        "pooling": "set2set", "selection_metric": "roc_auc",
+        "gradient_checkpointing": True,
+    },
+    "bbb": {
+        "epochs": 120, "batch_size": 32, "eval_batch_size": 16,
+        "lr": 5.0e-5, "lr_decay": 0.995,
+        "dropout": 0.30, "weight_decay": 2.0e-5, "patience": 40,
+        "regression_loss": "mse", "classification_weighting": "none",
+        "classification_threshold_mode": "fixed", "classification_threshold": 0.5,
+        "trainable_encoder_layers": -1, "coord_update_layers": 3,
+        "pooling": "set2set_count", "set2set_steps": 3,
+        "selection_metric": "roc_auc",
+        "gradient_checkpointing": True,
+    },
+    "cyp_2c9": {
+        "epochs": 160, "batch_size": 16, "eval_batch_size": 32,
+        "lr": 3.0e-5, "lr_decay": 0.995,
+        "dropout": 0.40, "weight_decay": 1.0e-4, "patience": 40,
+        "regression_loss": "huber", "huber_delta": 1.0,
+        "regression_sampling": "none", "classification_weighting": "none",
+        "trainable_encoder_layers": 2, "coord_update_layers": 6,
+        "pooling": "set2set", "set2set_steps": 3,
+        "selection_metric": "rmse",
+        "gradient_checkpointing": False,
+    },
+    "cyp_2d6": {
+        "epochs": 150, "batch_size": 16, "lr": 5.0e-5, "lr_decay": 0.995,
+        "dropout": 0.30, "weight_decay": 1.0e-5, "patience": 40,
+        "regression_loss": "mse", "classification_weighting": "none",
+        "trainable_encoder_layers": -1, "coord_update_layers": 6,
+        "pooling": "set2set", "selection_metric": "rmse",
+        "gradient_checkpointing": False,
+    },
+    "cyp_3a4": {
+        "epochs": 150, "batch_size": 20, "eval_batch_size": 32,
+        "lr": 6.0e-5, "lr_decay": 0.995,
+        "dropout": 0.30, "weight_decay": 3.0e-5, "patience": 40,
+        "regression_loss": "huber", "huber_delta": 1.0,
+        "regression_sampling": "none", "classification_weighting": "none",
+        "trainable_encoder_layers": -1, "coord_update_layers": 3,
+        "pooling": "mean_max_count", "selection_metric": "rmse",
+        "gradient_checkpointing": False,
+    },
+    "human_mic_cl": {
+        "epochs": 130, "batch_size": 24, "lr": 7.5e-5, "lr_decay": 0.995,
+        "dropout": 0.25, "weight_decay": 1.0e-5, "patience": 40,
+        "regression_loss": "huber", "huber_delta": 1.0,
+        "classification_weighting": "none",
+        "trainable_encoder_layers": -1, "coord_update_layers": 6,
+        "pooling": "set2set", "selection_metric": "rmse",
+        "gradient_checkpointing": False,
+    },
+    "logd": {
+        "epochs": 110, "batch_size": 32, "lr": 1.0e-4, "lr_decay": 0.995,
+        "dropout": 0.15, "weight_decay": 1.0e-5, "patience": 40,
+        "regression_loss": "mse", "classification_weighting": "none",
+        "trainable_encoder_layers": -1, "coord_update_layers": 6,
+        "pooling": "set2set", "selection_metric": "rmse",
+        "gradient_checkpointing": True,
+    },
+    "mouse_mic_cl": {
+        "epochs": 140, "batch_size": 12, "eval_batch_size": 32,
+        "lr": 4.0e-5, "lr_decay": 0.995,
+        "dropout": 0.30, "weight_decay": 3.0e-5, "patience": 40,
+        "regression_loss": "mse", "classification_weighting": "none",
+        "trainable_encoder_layers": -1, "coord_update_layers": 6,
+        "pooling": "mean_max", "selection_metric": "rmse",
+        "gradient_checkpointing": False,
+    },
+    "ppb": {
+        "epochs": 200, "batch_size": 16, "eval_batch_size": 32,
+        "lr": 4.5e-5, "lr_decay": 0.995,
+        "dropout": 0.25, "weight_decay": 2.0e-5, "patience": 40,
+        "regression_loss": "mse",
+        "regression_sampling": "none", "regression_sampling_bins": 5,
+        "regression_sampling_power": 0.5, "classification_weighting": "none",
+        "prediction_min": 0.0, "prediction_max": 1.0,
+        "trainable_encoder_layers": -1, "coord_update_layers": 6,
+        "pooling": "mean_max", "selection_metric": "rmse",
+        "gradient_checkpointing": False,
+    },
+    "rat_mic_cl": {
+        "epochs": 150, "batch_size": 16, "lr": 4.5e-5, "lr_decay": 0.995,
+        "dropout": 0.30, "weight_decay": 3.0e-5, "patience": 40,
+        "regression_loss": "huber", "huber_delta": 1.0,
+        "regression_sampling": "none", "classification_weighting": "none",
+        "trainable_encoder_layers": -1, "coord_update_layers": 3,
+        "pooling": "mean_max", "selection_metric": "rmse",
+        "gradient_checkpointing": False,
+    },
+    "solubility": {
+        "epochs": 150, "batch_size": 24, "eval_batch_size": 32,
+        "lr": 4.0e-5, "lr_decay": 0.995,
+        "dropout": 0.25, "weight_decay": 2.0e-5, "patience": 40,
+        "regression_loss": "mse", "classification_weighting": "none",
+        "trainable_encoder_layers": -1, "coord_update_layers": 3,
+        "pooling": "set2set_count", "set2set_steps": 4,
+        "selection_metric": "rmse",
+        "gradient_checkpointing": True,
+    },
+}
+
+
+def _selected_task(argv: list[str] | None) -> str:
+    selector = argparse.ArgumentParser(add_help=False)
+    selector.add_argument("--task", "--dataset", default="ames", choices=list(TASKS))
+    selected, _ = selector.parse_known_args(argv)
+    return selected.task
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    task = _selected_task(argv)
+    parser = argparse.ArgumentParser(description="Fine-tune 3D-MPG on one 3D ADMET property")
+    parser.add_argument("--task", "--dataset", default="ames", choices=list(TASKS))
     parser.add_argument("--data-3d-root", type=Path, default=MODULE_DIR / "3Ddata")
     parser.add_argument("--pretrained", type=Path, default=PROJECT_ROOT / "epoch_3_encoder.pt")
     parser.add_argument("--output-dir", type=Path, default=MODULE_DIR / "outputs")
     parser.add_argument("--allow-partial-load", action="store_true")
 
-    parser.add_argument("--epochs", type=int, default=100, help="Number of fine-tuning epochs (default: 100)")
+    parser.add_argument(
+        "--epochs", type=int, default=100,
+        help="Number of fine-tuning epochs (default: selected property preset)",
+    )
     parser.add_argument(
         "--batch-size", "--batch_size", type=int, default=0,
-        help="Training batch size; 0 uses 16 for classification and 32 for regression",
+        help="Training batch size (default: selected property preset)",
     )
     parser.add_argument("--eval-batch-size", "--eval_batch_size", type=int, default=64)
     parser.add_argument("--lr", type=float, default=1e-4)
@@ -137,7 +259,7 @@ def parse_args() -> argparse.Namespace:
             "mean_max_count", "mean_sum_max", "mean_sum_max_count", "attention",
         ),
         default="set2set",
-        help="Graph-level pooling (default: set2set)",
+        help="Graph-level pooling (default: selected property preset)",
     )
     parser.add_argument(
         "--selection-metric", "--selection_metric",
@@ -152,18 +274,27 @@ def parse_args() -> argparse.Namespace:
         "--coord-update-layers", "--coord_update_layers", type=int, default=-1,
         help="-1 updates coordinates in all encoder layers; 0 disables updates; N updates only the first N layers",
     )
-    parser.add_argument("--gradient-checkpointing", action="store_true")
+    parser.add_argument(
+        "--gradient-checkpointing",
+        action=argparse.BooleanOptionalAction,
+        help="Enable or disable encoder gradient checkpointing",
+    )
 
     parser.add_argument("--seed", "--train-seed", dest="seed", type=int, default=42)
     parser.add_argument(
         "--split-seed", "--split_seed", type=int, default=None,
-        help="Scaffold train/validation split seed; defaults to --seed for compatibility",
+        help="Scaffold train/validation split seed (default: 42)",
     )
     parser.add_argument("--num-workers", type=int, default=4)
     parser.add_argument("--device", default="cuda:1" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--log-interval", type=int, default=50)
     parser.add_argument("--no-tqdm", action="store_true", help="Disable dynamic progress bars")
-    return parser.parse_args()
+    parser.set_defaults(
+        split_seed=42,
+        test_conformer_mode="mean",
+        **TASK_TRAINING_DEFAULTS[task],
+    )
+    return parser.parse_args(argv)
 
 
 def seed_everything(seed: int) -> None:
@@ -759,17 +890,7 @@ def main() -> None:
         raise ValueError("adam_eps must be positive")
     if args.num_workers < 0:
         raise ValueError("num_workers must be non-negative")
-    tasks = list(TASKS) if args.task == "all" else [args.task]
-    summaries = []
-    for task in tasks:
-        task_args = deepcopy(args)
-        summaries.append(run_task(task, task_args))
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
-    if len(summaries) > 1:
-        args.output_dir.mkdir(parents=True, exist_ok=True)
-        with (args.output_dir / "all_tasks_summary.json").open("w", encoding="utf-8") as handle:
-            json.dump(summaries, handle, indent=2, ensure_ascii=False)
+    run_task(args.task, args)
 
 
 if __name__ == "__main__":

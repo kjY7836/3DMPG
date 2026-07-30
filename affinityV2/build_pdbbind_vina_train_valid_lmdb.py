@@ -19,6 +19,7 @@ No test LMDB is created.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import math
 import os
@@ -26,6 +27,7 @@ import pickle
 import random
 import shutil
 import subprocess
+import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Sequence, Tuple
@@ -216,6 +218,18 @@ def _resolve_executable(command: str) -> str:
     if resolved:
         return resolved
     raise FileNotFoundError(command)
+
+
+def _autodock_utility_default(filename: str) -> str:
+    resolved = shutil.which(filename)
+    if resolved:
+        return resolved
+    module_name = f"AutoDockTools.Utilities24.{os.path.splitext(filename)[0]}"
+    try:
+        spec = importlib.util.find_spec(module_name)
+    except (ImportError, ModuleNotFoundError):
+        spec = None
+    return str(spec.origin) if spec is not None and spec.origin else filename
 
 
 def _prepare_receptor(item: ComplexFiles, out_dir: str, args: argparse.Namespace) -> str:
@@ -608,9 +622,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--output_dir", default="docking/data/pdbbind_vina_pose_decoys")
     p.add_argument("--work_dir", default="docking/data/pdbbind_vina_pose_decoys_work")
     p.add_argument("--vina_bin", default="vina")
-    p.add_argument("--pythonsh", default="pythonsh")
-    p.add_argument("--prepare_ligand4", default="prepare_ligand4.py")
-    p.add_argument("--prepare_receptor4", default="prepare_receptor4.py")
+    p.add_argument("--pythonsh", default=shutil.which("pythonsh") or sys.executable)
+    p.add_argument("--prepare_ligand4", default=_autodock_utility_default("prepare_ligand4.py"))
+    p.add_argument("--prepare_receptor4", default=_autodock_utility_default("prepare_receptor4.py"))
     p.add_argument("--receptor_kind", choices=["pocket", "protein"], default="pocket")
     p.add_argument(
         "--ligand_cleanup",

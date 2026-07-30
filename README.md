@@ -138,7 +138,7 @@ Locally derived inputs are rebuilt from those sources with tracked code:
 |---|---|
 | PharmaBench 3D conformers | `python ADMET/smiles_to_3d.py --help` |
 | Leakage-controlled Affinity V2 identifiers | `python -m affinityV2.export_pose_split_codes --help` |
-| Split-matched Vina pose decoys | `bash affinityV2/prepare_pose_decoys_v2.sh` (all labels) or `bash affinityV2/prepare_pose_decoys_v2.sh --kikd` |
+| Split-matched Vina pose decoys | From `affinityV2`: `python prepare_pose_decoys_v2.py` (all labels) or `python prepare_pose_decoys_v2.py --kikd` |
 | Optional native-complex cache | `python -m affinityV2.prepare_native_cache --help` |
 
 The affinity preparation scripts dock only the fixed PDBbind
@@ -179,8 +179,8 @@ before training.
 
 ## Reproducing the workflows
 
-All shell launchers change into their own directory before resolving relative
-paths. They can therefore be invoked from any working directory.
+Run each shell launcher from the directory containing it so that its visible
+relative paths match the corresponding Python command.
 
 ### 1. Unified pretraining
 
@@ -207,10 +207,13 @@ Inspect the single-task training interface:
 python ADMET/train.py --help
 ```
 
-Inspect the maintained eleven-task runner:
+Select one property directly. Each property has a maintained default
+fine-tuning configuration in `ADMET/train.py`; explicit command-line arguments
+override that preset:
 
 ```bash
-python ADMET/run_all_tasks.py --help
+python ADMET/train.py --task ames
+python ADMET/train.py --task cyp_2c9 --lr 5e-5 --batch-size 16
 ```
 
 Inspect checkpoint-only evaluation:
@@ -246,28 +249,30 @@ conformers, test-set version, and whether hydrogen atoms are included in RMSD.
 Generate split-matched Vina decoys for the selected label mode:
 
 ```bash
+cd affinityV2
+
 # All labels (Ki/Kd/IC50; default)
-bash affinityV2/prepare_pose_decoys_v2.sh
+python prepare_pose_decoys_v2.py
 
 # Ki/Kd only
-bash affinityV2/prepare_pose_decoys_v2.sh --kikd
+python prepare_pose_decoys_v2.py --kikd
 ```
 
 Train the all-label or Ki/Kd-only model:
 
 ```bash
 # All labels (default)
-bash affinityV2/train_affinity_v2.sh
+python train.py
 
 # Ki/Kd only
-bash affinityV2/train_affinity_v2.sh --kikd
+python train.py --kikd
 ```
 
 CASF is not called after each training epoch. Run the formal CASF-2016 scoring
 evaluation explicitly after model selection:
 
 ```bash
-bash affinityV2/evaluate_casf_v2.sh
+bash evaluate_casf_v2.sh
 ```
 
 The evaluator writes per-complex predictions and reports RMSE, MAE, Pearson

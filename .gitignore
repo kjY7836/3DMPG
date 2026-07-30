@@ -97,6 +97,7 @@
 
 # Explicitly excluded reference/vendor repositories.
 /ADMET/referencecode/
+/ADMET/run_all_tasks.py
 /docking/test/compare/
 /docking/test/prepare_equibind_official_test.sh
 /docking/test/run_equibind_official_timesplit.sh
