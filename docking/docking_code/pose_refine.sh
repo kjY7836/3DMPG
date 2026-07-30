@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
 # 降低多线程 BLAS 与 DataLoader/PyG 子进程冲突导致段错误的概率
-export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
-export MKL_NUM_THREADS="${MKL_NUM_THREADS:-1}"
-export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
-export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
-
-GPU_ID="${GPU_ID:-1}"
-
 # Pose-only refine:
 # - pocket 固定，只作为 ligand-pose 修正的参照。
 # - ligand 先由 cross-pair 等变 vector field 产生目标位移，再用 Kabsch 投影成刚体 R/t。
@@ -21,8 +16,10 @@ GPU_ID="${GPU_ID:-1}"
 # - refined RMSD 是否持续下降；best-of-10 评估与 test.lmdb 中 10 个 stored conformers 对齐。
 # - 若 near/far 长期几乎不动，优先考虑改进 LMDB candidate pool 或先 dock 到 pocket 附近再 refine，
 #   而不是重新混入自造扰动样本。
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True" \
 python train_pose_refine.py \
-  --gpu "${GPU_ID}" \
+  --gpu 1 \
   --amp \
   --gradient_checkpointing \
   --max_grad_norm 1.0 \

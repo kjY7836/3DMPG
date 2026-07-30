@@ -11,14 +11,12 @@
 #   refine_R/t_weight   -> oracle RT auxiliary supervision (0.1 each)
 set -euo pipefail
 
-export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1}"
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-NPROC_PER_NODE="${NPROC_PER_NODE:-2}"
-MASTER_PORT="${MASTER_PORT:-29502}"
-
+CUDA_VISIBLE_DEVICES="0,1" \
 python -m torch.distributed.run \
-  --nproc_per_node="${NPROC_PER_NODE}" \
-  --master_port="${MASTER_PORT}" \
+  --nproc_per_node=2 \
+  --master_port=29502 \
   train_unified.py \
   --distributed \
   --num_workers 8 \

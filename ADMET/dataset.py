@@ -30,7 +30,6 @@ TASKS: dict[str, tuple[str, str]] = {
     "solubility": ("solubility", "regression"),
 }
 
-
 @dataclass(frozen=True)
 class MoleculeRecord:
     mol_idx: int

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
 # AffinityScorerModel V2: R2020 all-label (Ki/Kd/IC50) training with Ki/Kd calibration.
 # Defaults: no tail/pose stratified sampling, IC50 weight=0.5, tail alpha=0.5.
 # Run prepare_pose_decoys_v2.sh once to build the R2020 pose LMDBs.
 # Run from the pointcloud/affinityV2 directory:
 #   bash train_affinity_v2.sh
 
-export CUDA_VISIBLE_DEVICES=1
-export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
-
+CUDA_VISIBLE_DEVICES=1 \
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
 python train.py \
   --pl_root ../docking/data/r2020 \
   --pl_index ../docking/data/r2020/index/INDEX_general_PL.2020 \

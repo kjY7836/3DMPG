@@ -48,6 +48,7 @@
 **/weight/
 **/weights/
 **/*_work/
+**/3Dstructure/
 
 # Data, trained parameters, records, papers, and documentation stay local.
 *.pt
@@ -95,4 +96,5 @@
 # Explicitly excluded reference/vendor repositories.
 /ADMET/referencecode/
 /dockingV3/test/compare/
+/QM9/
 /smina/

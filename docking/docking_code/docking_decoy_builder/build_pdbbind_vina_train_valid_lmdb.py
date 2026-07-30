@@ -209,6 +209,15 @@ def _run(cmd: Sequence[str], log_path: str | None = None, cwd: str | None = None
         raise RuntimeError(f"command failed ({proc.returncode}){where}: {' '.join(cmd)}\n{output[-4000:]}")
 
 
+def _resolve_executable(command: str) -> str:
+    if os.path.isfile(command):
+        return os.path.abspath(command)
+    resolved = shutil.which(command)
+    if resolved:
+        return resolved
+    raise FileNotFoundError(command)
+
+
 def _prepare_receptor(item: ComplexFiles, out_dir: str, args: argparse.Namespace) -> str:
     out = os.path.abspath(os.path.join(out_dir, f"{item.code}_receptor.pdbqt"))
     if os.path.isfile(out) and not bool(args.force):
@@ -598,10 +607,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--pdbbind_root", default="docking/data/P-L")
     p.add_argument("--output_dir", default="docking/data/pdbbind_vina_pose_decoys")
     p.add_argument("--work_dir", default="docking/data/pdbbind_vina_pose_decoys_work")
-    p.add_argument("--vina_bin", default="/home/lipengyong/qvina/bin/vina")
-    p.add_argument("--pythonsh", default="/home/lipengyong/ADFRsuite-1.0/bin/pythonsh")
-    p.add_argument("--prepare_ligand4", default="/home/lipengyong/ADFRsuite-1.0/CCSBpckgs/AutoDockTools/Utilities24/prepare_ligand4.py")
-    p.add_argument("--prepare_receptor4", default="/home/lipengyong/ADFRsuite-1.0/CCSBpckgs/AutoDockTools/Utilities24/prepare_receptor4.py")
+    p.add_argument("--vina_bin", default="vina")
+    p.add_argument("--pythonsh", default="pythonsh")
+    p.add_argument("--prepare_ligand4", default="prepare_ligand4.py")
+    p.add_argument("--prepare_receptor4", default="prepare_receptor4.py")
     p.add_argument("--receptor_kind", choices=["pocket", "protein"], default="pocket")
     p.add_argument(
         "--ligand_cleanup",
@@ -680,9 +689,10 @@ def main() -> None:
         args.ligand_cleanup = ""
     if not os.path.isdir(args.pdbbind_root):
         raise FileNotFoundError(args.pdbbind_root)
-    for path in (args.vina_bin, args.pythonsh, args.prepare_ligand4, args.prepare_receptor4):
-        if not os.path.isfile(path):
-            raise FileNotFoundError(path)
+    args.vina_bin = _resolve_executable(args.vina_bin)
+    args.pythonsh = _resolve_executable(args.pythonsh)
+    args.prepare_ligand4 = _resolve_executable(args.prepare_ligand4)
+    args.prepare_receptor4 = _resolve_executable(args.prepare_receptor4)
 
     complexes = _discover_pdbbind(args.pdbbind_root, args.receptor_kind)
     train, valid, excluded = _split_complexes(complexes, args)

@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
-export MKL_NUM_THREADS="${MKL_NUM_THREADS:-1}"
-export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 # PDBbind/P-L + Vina/QVina docking decoys.
 # 训练形式仍是 group reranking: native + stored docking decoys，同一 complex 内排序。
 # CASF 只作外部监控打印，不参与 checkpoint selection。
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
 python train_pose_score.py \
   --gpu 1 \
   --amp \

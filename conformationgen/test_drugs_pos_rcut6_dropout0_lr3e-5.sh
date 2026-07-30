@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
 mkdir -p infer/drugs logs
 
 python conf_gen_cal_metrics.py \

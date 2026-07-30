@@ -25,10 +25,10 @@ from affinityV2.data import (
     collate_native_affinity_batch,
     KIKD_AFFINITY_TYPE_IDS,
     NativePdbbindAffinityDataset,
+    read_casf_core_ids,
     suppress_rdkit_logs,
     target_mean_std,
 )
-from affinityV2.evaluate_casf import CasfScoringDataset, collate_casf_batch
 from affinityV2.metrics import affinity_regression_metrics, pose_ranking_metrics
 from affinityV2.model import (
     AffinityScorerModel,
@@ -104,12 +104,6 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     p.add_argument("--batch_size", type=int, default=4)
-    p.add_argument(
-        "--casf_batch_size",
-        type=int,
-        default=8,
-        help="Batch size for the official CASF-2016 test evaluated after every epoch.",
-    )
     p.add_argument(
         "--grad_accum_steps",
         type=int,
@@ -606,21 +600,6 @@ def append_epoch_csv(path: str, row: Dict[str, Any]) -> None:
         "val_bin_4_6_rmse",
         "val_bin_6_8_rmse",
         "val_bin_gt8_rmse",
-        "test_rmse",
-        "test_mae",
-        "test_pearson",
-        "test_spearman",
-        "test_true_std",
-        "test_pred_std",
-        "test_pred_true_std_ratio",
-        "test_all_rmse",
-        "test_kikd_rmse",
-        "test_ic50_rmse",
-        "test_kikd_pred_std_ratio",
-        "test_bin_lt4_rmse",
-        "test_bin_4_6_rmse",
-        "test_bin_6_8_rmse",
-        "test_bin_gt8_rmse",
         "best_selection_metric",
         "stage2_val_infonce",
         "conditional_val_margin_accuracy",
@@ -651,14 +630,6 @@ def append_epoch_csv(path: str, row: Dict[str, Any]) -> None:
         if new_file:
             writer.writeheader()
         writer.writerow({k: row.get(k, "") for k in fields})
-
-
-def collate_official_casf_affinity_batch(batch: List[Any]) -> Tuple[Any, Any, torch.Tensor, torch.Tensor]:
-    lig, pocket, y, _codes, targets = collate_casf_batch(batch)
-    # The official CASF-2016 CoreSet contains Ki/Kd labels only. The native
-    # evaluator needs type IDs solely to report the combined Ki/Kd metrics.
-    affinity_type_ids = torch.full_like(targets, AFFINITY_TYPE_TO_ID["KI"])
-    return lig, pocket, y, affinity_type_ids
 
 
 @torch.no_grad()
@@ -1026,8 +997,7 @@ def main() -> None:
         collate_fn=collate_native_affinity_batch,
         pin_memory=device.type == "cuda",
     )
-    official_casf_dataset = CasfScoringDataset(args.casf_root, skip_invalid=True)
-    official_casf_codes = {row.code.lower() for row in official_casf_dataset.rows}
+    official_casf_codes = read_casf_core_ids(args.casf_root)
     native_train_val_codes = {
         dataset.rows[i].complex_id.lower()
         for split_name in ("train", "val")
@@ -1040,14 +1010,6 @@ def main() -> None:
             f"CASF leakage: native train/val contains {len(native_casf_overlap)} official CASF codes, "
             f"e.g. {examples}"
         )
-    test_loader = DataLoader(
-        official_casf_dataset,
-        batch_size=max(1, int(args.casf_batch_size)),
-        shuffle=False,
-        num_workers=args.num_workers,
-        collate_fn=collate_official_casf_affinity_batch,
-        pin_memory=device.type == "cuda",
-    )
     pose_train_dataset: Optional[AffinityPoseGroupDataset] = None
     pose_valid_dataset: Optional[AffinityPoseGroupDataset] = None
     pose_train_loader: Optional[DataLoader] = None
@@ -1121,7 +1083,6 @@ def main() -> None:
     print(
         f"Dataset: total={len(dataset)} train={len(subsets['train'])} val={len(subsets['val'])} "
         f"excluded_casf_ids={len(subsets['test']) if 'test' in subsets else 0} "
-        f"official_casf_test={len(official_casf_dataset)} (evaluated every epoch; never selected on) "
         f"y_mean={y_mean:.4f} y_std={y_std:.4f}",
         flush=True,
     )
@@ -1439,11 +1400,6 @@ def main() -> None:
 
         val_metrics = evaluate(model, val_loader, device, use_amp, amp_dtype)
         last_val_metrics = dict(val_metrics)
-        test_metrics = (
-            evaluate(model, test_loader, device, use_amp, amp_dtype)
-            if test_loader is not None
-            else {}
-        )
         stage2_val_infonce = (
             evaluate_cross_modal(
                 model,
@@ -1607,12 +1563,7 @@ def main() -> None:
             f"conditional_gap={conditional_val_metrics.get('mean_score_gap', float('nan')):.3f} "
             f"pose_rank_acc={pose_val_metrics.get('rank_accuracy', float('nan')):.3f} "
             f"pose_margin_acc={pose_val_metrics.get('margin_accuracy', float('nan')):.3f} "
-            f"pose_native_top1={pose_val_metrics.get('native_top1_rate', float('nan')):.3f} "
-            f"test_rmse={test_metrics.get('rmse', float('nan')):.4f} "
-            f"test_mae={test_metrics.get('mae', float('nan')):.4f} "
-            f"test_r={test_metrics.get('pearson', float('nan')):.3f} "
-            f"test_rho={test_metrics.get('spearman', float('nan')):.3f} "
-            f"test_kikd_rmse={test_metrics.get('kikd_rmse', float('nan')):.4f}"
+            f"pose_native_top1={pose_val_metrics.get('native_top1_rate', float('nan')):.3f}"
             + (
                 f" early_stop={early_stop_bad_epochs}/{args.early_stop_patience}"
                 if stage == "calibration" and args.early_stop_patience > 0
@@ -1649,21 +1600,6 @@ def main() -> None:
                     "val_bin_4_6_rmse": val_metrics.get("bin_4_6_rmse"),
                     "val_bin_6_8_rmse": val_metrics.get("bin_6_8_rmse"),
                     "val_bin_gt8_rmse": val_metrics.get("bin_gt8_rmse"),
-                    "test_rmse": test_metrics.get("rmse", ""),
-                    "test_mae": test_metrics.get("mae", ""),
-                    "test_pearson": test_metrics.get("pearson", ""),
-                    "test_spearman": test_metrics.get("spearman", ""),
-                    "test_true_std": test_metrics.get("true_std", ""),
-                    "test_pred_std": test_metrics.get("pred_std", ""),
-                    "test_pred_true_std_ratio": test_metrics.get("pred_true_std_ratio", ""),
-                    "test_all_rmse": test_metrics.get("all_rmse", ""),
-                    "test_kikd_rmse": test_metrics.get("kikd_rmse", ""),
-                    "test_ic50_rmse": test_metrics.get("ic50_rmse", ""),
-                    "test_kikd_pred_std_ratio": test_metrics.get("kikd_pred_true_std_ratio", ""),
-                    "test_bin_lt4_rmse": test_metrics.get("bin_lt4_rmse", ""),
-                    "test_bin_4_6_rmse": test_metrics.get("bin_4_6_rmse", ""),
-                    "test_bin_6_8_rmse": test_metrics.get("bin_6_8_rmse", ""),
-                    "test_bin_gt8_rmse": test_metrics.get("bin_gt8_rmse", ""),
                     "best_selection_metric": best_selection_metric,
                     "stage2_val_infonce": stage2_val_infonce if np.isfinite(stage2_val_infonce) else "",
                     "conditional_val_margin_accuracy": conditional_val_metrics.get("margin_accuracy", ""),

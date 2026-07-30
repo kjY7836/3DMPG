@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
 # End-to-end PDBbind/P-L -> Vina/QVina docking decoys -> train/valid LMDB.
 # CASF codes are excluded by default through --exclude_casf_root.
 python build_pdbbind_vina_train_valid_lmdb.py \

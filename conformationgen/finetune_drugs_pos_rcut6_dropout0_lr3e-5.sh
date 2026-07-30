@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-TRAIN_MODEL=unified
-RUN_NAME=drugs_pos_recycle_rcut6_dropout0_lr3e-5
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-mkdir -p "${RUN_NAME}" logs
+mkdir -p drugs_pos_recycle_rcut6_dropout0_lr3e-5 logs
 
 python train_conf_gen_model.py \
   --device cuda:0 \
   --train-lmdb data/conformation_generation/drugs/train.lmdb \
   --valid-lmdb data/conformation_generation/drugs/valid.lmdb \
   --ckpt weight/epoch_3_encoder.pt \
-  --save-dir "${RUN_NAME}" \
-  --train-model "${TRAIN_MODEL}" \
+  --save-dir drugs_pos_recycle_rcut6_dropout0_lr3e-5 \
+  --train-model unified \
   --save-every-epochs 5 \
   --epochs 50 \
   --batch-size 64 \

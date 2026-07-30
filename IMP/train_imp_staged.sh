@@ -1,40 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-IMP_DEFAULT_DATA_ROOT="processed/drug_drug"
-IMP_DATA_ROOT="${IMP_DATA_ROOT:-${IMP_DEFAULT_DATA_ROOT}}"
-IMP_OUTPUT_DIR="${IMP_OUTPUT_DIR:-checkpoints/drug_drug_staged_v1_batch64_e120}"
-IMP_INIT_WEIGHTS="${IMP_INIT_WEIGHTS:-../epoch_3_encoder.pt}"
-IMP_DEVICE="${IMP_DEVICE:-cuda:0}"
-IMP_BATCH_SIZE="${IMP_BATCH_SIZE:-2}"
-IMP_EFFECTIVE_BATCH_SIZE="${IMP_EFFECTIVE_BATCH_SIZE:-64}"
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-if [[ ! -d "${IMP_DATA_ROOT}/individual" || ! -d "${IMP_DATA_ROOT}/pairs" ]]; then
-  if [[ "${IMP_DATA_ROOT}" == "${IMP_DEFAULT_DATA_ROOT}" ]]; then
-    IMP_SOURCE_ARCHIVE="data/3_drug-drug pairs.zip"
-    if [[ ! -f "${IMP_SOURCE_ARCHIVE}" ]]; then
-      echo "Missing source archive: ${IMP_SOURCE_ARCHIVE}" >&2
-      exit 1
-    fi
-    echo "Prepared IMP data not found; extracting category 3 into ${IMP_DATA_ROOT} ..."
-    PYTHONPATH=.. python -m IMP.prepare_data \
-      --archive "${IMP_SOURCE_ARCHIVE}" \
-      --category 3 \
-      --output "${IMP_DATA_ROOT}"
-  else
-    echo "Custom IMP_DATA_ROOT is not prepared: ${IMP_DATA_ROOT}" >&2
-    echo "Expected subdirectories: individual/ and pairs/" >&2
+if [[ ! -d "processed/drug_drug/individual" || ! -d "processed/drug_drug/pairs" ]]; then
+  if [[ ! -f "data/3_drug-drug pairs.zip" ]]; then
+    echo "Missing source archive: data/3_drug-drug pairs.zip" >&2
     exit 1
   fi
+  echo "Prepared IMP data not found; extracting category 3 into processed/drug_drug ..."
+  PYTHONPATH=.. python -m IMP.prepare_data \
+    --archive "data/3_drug-drug pairs.zip" \
+    --category 3 \
+    --output processed/drug_drug
 fi
 
 PYTHONPATH=.. python -m IMP.train_staged \
-  --data-root "${IMP_DATA_ROOT}" \
-  --output-dir "${IMP_OUTPUT_DIR}" \
-  --init-weights "${IMP_INIT_WEIGHTS}" \
-  --device "${IMP_DEVICE}" \
-  --batch-size "${IMP_BATCH_SIZE}" \
-  --effective-batch-size "${IMP_EFFECTIVE_BATCH_SIZE}" \
+  --data-root processed/drug_drug \
+  --output-dir checkpoints/drug_drug_staged_v1_batch64_e120 \
+  --init-weights ../epoch_3_encoder.pt \
+  --device cuda:0 \
+  --batch-size 2 \
+  --effective-batch-size 64 \
   --num-workers 4 \
   --num-candidates 4 \
   --max-candidates 10 \

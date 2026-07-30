@@ -546,12 +546,12 @@ if __name__ == "__main__":
 pos_recycle: bool = True --- IGNORE --- 是之前测试时的一个设置，后来发现这个设置在训练过程中会导致坐标更新过于剧烈，反而不利于模型收敛。经过多次实验，我发现将 pos_recycle 设置为 False，直接使用 backbone 输出的坐标作为最终预测，反而能获得更稳定的训练过程和更好的性能。因此，我决定将 pos_recycle 的默认值改为 False，并且在训练过程中直接使用
 若打开开关需要改变代码中所有pos_recycle为True,可ctrl + h进行搜索来替换
 
-直接跑
-/home/wutianxiang/software/miniconda3/envs/mpg_recurrent/bin/python /home/wutianxiang/graphgen/conformer_finetune_framework.py
+直接跑（在本文件所在目录）
+python conf_gen_model.py
 
 后台运行
-mkdir -p /home/wutianxiang/graphgen/logs
-nohup /home/wutianxiang/software/miniconda3/envs/mpg_recurrent/bin/python /home/wutianxiang/graphgen/conf_gen_model.py > /home/wutianxiang/graphgen/logs/conf_gen_model_$(date +%Y%m%d_%H%M%S).log 2>&1 &
+mkdir -p logs
+nohup python conf_gen_model.py > logs/conf_gen_model_$(date +%Y%m%d_%H%M%S).log 2>&1 &
 echo $!
 
 """

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export CUDA_VISIBLE_DEVICES=0
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-exec python \
+CUDA_VISIBLE_DEVICES=0 exec python \
   train_rt.py \
   --data_root ../docking/data/r2020 \
   --init_weights ../unified_encoder_init.pt \

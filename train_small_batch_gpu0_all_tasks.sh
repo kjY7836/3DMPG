@@ -3,11 +3,10 @@
 # Uses explicit stage1/stage2 step counts for fast curriculum validation on a single GPU.
 set -euo pipefail
 
-export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-LOSS_LOG_FILE="${LOSS_LOG_FILE:-training_losses_small_gpu01_all_tasks_from0.csv}"
-
-CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}" \
+PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True" \
+CUDA_VISIBLE_DEVICES=0 \
 python -m torch.distributed.run \
   --standalone \
   --nproc_per_node=1 \
@@ -58,4 +57,4 @@ python -m torch.distributed.run \
   --max_distance_refinement 1.0 \
   --val_interval_steps 1000 \
   --save_dir ./checkpoints_small_gpu01_all_tasks \
-  --loss_log_file "${LOSS_LOG_FILE}"
+  --loss_log_file training_losses_small_gpu01_all_tasks_from0.csv

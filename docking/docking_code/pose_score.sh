@@ -1,17 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
 # 降低多线程 BLAS 与 DataLoader/PyG 子进程冲突导致段错误的概率
-export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
-export MKL_NUM_THREADS="${MKL_NUM_THREADS:-1}"
-export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
-export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
-
-GPU_ID="${GPU_ID:-1}"
-
 # CASF docking-power 对齐训练：holo + stored decoys，同组内按 RMSD 质量排序
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True" \
 python train_pose_score.py \
-  --gpu "${GPU_ID}" \
+  --gpu 1 \
   --amp \
   --gradient_checkpointing \
   --max_grad_norm 1.0 \

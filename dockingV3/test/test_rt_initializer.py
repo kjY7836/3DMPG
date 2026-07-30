@@ -171,7 +171,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         default="obrms",
         help="RMSD evaluator for DiffDock/GNINA PDB poses; obrms matches the EquiBind paper.",
     )
-    p.add_argument("--obrms_bin", type=str, default="/usr/bin/obrms")
+    p.add_argument("--obrms_bin", type=str, default="obrms")
     p.add_argument(
         "--no_smina_diffdock_rdkit_init",
         action="store_true",
@@ -187,21 +187,21 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
             "bare GNINA/SMINA baseline."
         ),
     )
-    p.add_argument("--pythonsh", type=str, default="/home/lipengyong/ADFRsuite-1.0/bin/pythonsh")
+    p.add_argument("--pythonsh", type=str, default="pythonsh")
     p.add_argument(
         "--prepare_receptor4",
         type=str,
-        default="/home/lipengyong/ADFRsuite-1.0/CCSBpckgs/AutoDockTools/Utilities24/prepare_receptor4.py",
+        default="prepare_receptor4.py",
     )
     p.add_argument(
         "--prepare_ligand4",
         type=str,
-        default="/home/lipengyong/ADFRsuite-1.0/CCSBpckgs/AutoDockTools/Utilities24/prepare_ligand4.py",
+        default="prepare_ligand4.py",
     )
     p.add_argument(
         "--obabel_bin",
         type=str,
-        default="/home/lipengyong/miniconda3/envs/MPG/bin/obabel",
+        default="obabel",
         help="Open Babel fallback for receptors that ADFRsuite cannot prepare.",
     )
     p.add_argument("--keep_smina_inputs", action="store_true")
@@ -1885,9 +1885,15 @@ def main(argv: Optional[List[str]] = None) -> None:
             if str(args.smina_rmsd_method) == "obrms":
                 args.obrms_bin = _resolve_executable(str(args.obrms_bin), "Open Babel obrms binary")
         if str(args.smina_protocol) == "pdbqt":
-            for path in (args.pythonsh, args.prepare_receptor4, args.prepare_ligand4):
-                if not Path(path).is_file():
-                    raise FileNotFoundError(path)
+            args.pythonsh = _resolve_executable(str(args.pythonsh), "AutoDockTools pythonsh")
+            args.prepare_receptor4 = _resolve_executable(
+                str(args.prepare_receptor4),
+                "AutoDockTools prepare_receptor4.py",
+            )
+            args.prepare_ligand4 = _resolve_executable(
+                str(args.prepare_ligand4),
+                "AutoDockTools prepare_ligand4.py",
+            )
 
     standalone_diffdock = bool(
         args.smina_only
