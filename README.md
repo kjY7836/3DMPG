@@ -138,7 +138,7 @@ Locally derived inputs are rebuilt from those sources with tracked code:
 |---|---|
 | PharmaBench 3D conformers | `python ADMET/smiles_to_3d.py --help` |
 | Leakage-controlled Affinity V2 identifiers | `python -m affinityV2.export_pose_split_codes --help` |
-| Split-matched Vina pose decoys | From `affinityV2`: `python prepare_pose_decoys_v2.py` (all labels) or `python prepare_pose_decoys_v2.py --kikd` |
+| Split-matched Vina pose decoys | From `affinityV2`: `python prepare_pose_decoys_v2.py` |
 | Optional native-complex cache | `python -m affinityV2.prepare_native_cache --help` |
 
 The affinity preparation scripts dock only the fixed PDBbind
@@ -246,26 +246,17 @@ conformers, test-set version, and whether hydrogen atoms are included in RMSD.
 
 ### 4. Affinity prediction
 
-Generate split-matched Vina decoys for the selected label mode:
+Generate split-matched Vina decoys:
 
 ```bash
 cd affinityV2
-
-# All labels (Ki/Kd/IC50; default)
 python prepare_pose_decoys_v2.py
-
-# Ki/Kd only
-python prepare_pose_decoys_v2.py --kikd
 ```
 
-Train the all-label or Ki/Kd-only model:
+Train the affinity model with the default configuration:
 
 ```bash
-# All labels (default)
 python train.py
-
-# Ki/Kd only
-python train.py --kikd
 ```
 
 CASF is not called after each training epoch. Run the formal CASF-2016 scoring
@@ -277,7 +268,7 @@ bash evaluate_casf_v2.sh
 
 The evaluator writes per-complex predictions and reports RMSE, MAE, Pearson
 correlation, Spearman correlation, and CASF-style linear-fit standard
-deviation. State whether the training labels include IC50 or only Ki/Kd.
+deviation. Report the exact affinity-label definition used for training.
 
 ### 5. Docking
 
