@@ -1,14 +1,12 @@
 # 3DMPG
 
-3DMPG is a research framework for learning transferable molecular
+3DMPG is a framework for learning transferable molecular
 representations from atom types and three-dimensional coordinates. A shared
 E(3)-equivariant `EMolGNet` encoder is pretrained with complementary denoising,
 compatibility scoring, and rigid-pose refinement objectives, then transferred
 to molecular property prediction, conformer generation, protein–ligand
 affinity prediction, and docking.
 
-All commands use paths relative to the repository or to the script that
-launches them; no machine-specific absolute path is required.
 
 ## Scope
 
@@ -18,7 +16,7 @@ The maintained workflows are:
 |---|---|---|---|
 | Unified pretraining | Molecular LMDB with atom types and conformers | Shared 3D encoder checkpoint | `train.sh`, `train_unified.py` |
 | ADMET | Molecular conformers and scaffold splits | Property-specific predictor | `ADMET/train.py` |
-| Conformer generation | Train/validation/test conformer LMDBs | Recycled coordinate generator | `conformationgen/train_conf_gen_model.py` |
+| Conformer generation | Train/validation/test conformer LMDBs | Recycled coordinate | `conformationgen/train_conf_gen_model.py` |
 | Binding affinity | PDBbind complexes and pose decoys | Predicted pK and pose-aware representation | `affinityV2/train.py` |
 | Docking RT initialization | Ligand and receptor structures | Ligand rigid transform | `docking/train_rt.py` |
 
@@ -54,8 +52,7 @@ flowchart LR
 
 The pretraining data contain isolated molecules rather than protein–ligand
 complexes. Protein–ligand interaction supervision is introduced only in the
-affinity and docking workflows. This distinction should be preserved when
-describing pretraining results or transfer claims.
+affinity and docking workflows.
 
 ## Repository layout
 
@@ -132,9 +129,9 @@ through the command-line interfaces of the tracked entry points.
 | Binding-affinity evaluation | CASF-2016 core set | [CASF-2016 website](https://www.pdbbind-plus.org.cn/) |
 | RT Docking split | Time split and no-ligand-overlap training subset introduced by EquiBind | [EquiBind split source](https://github.com/HannesStark/EquiBind/tree/main/data) |
 
-Locally derived inputs are rebuilt from those sources with tracked code:
+Locally inputs are rebuilt from those sources with tracked code:
 
-| Derived input | Reproduction entry point |
+| input | Reproduction entry point |
 |---|---|
 | PharmaBench 3D conformers | `python ADMET/smiles_to_3d.py --help` |
 | Leakage-controlled Affinity V2 identifiers | `python -m affinityV2.export_pose_split_codes --help` |
@@ -184,7 +181,6 @@ relative paths match the corresponding Python command.
 
 ### 1. Unified pretraining
 
-The maintained launcher uses two visible GPUs and a four-stage curriculum:
 
 ```bash
 bash train.sh
@@ -224,8 +220,7 @@ python ADMET/test.py --help
 
 Report ROC-AUC, PR-AUC, F1, and accuracy for classification tasks; report RMSE,
 MAE, R², Pearson correlation, and Spearman correlation for regression tasks.
-Model selection must use validation metrics. Repeated test-set tuning should
-not be presented as a single held-out evaluation.
+
 
 ### 3. Conformer generation
 
@@ -241,8 +236,6 @@ Run inference and calculate coverage/matching metrics:
 bash conformationgen/test_drugs_pos_rcut6_dropout0_lr3e-5.sh
 ```
 
-Before reporting results, state the RMSD threshold, number of generated
-conformers, test-set version, and whether hydrogen atoms are included in RMSD.
 
 ### 4. Affinity prediction
 
@@ -259,7 +252,7 @@ Train the affinity model with the default configuration:
 python train.py
 ```
 
-CASF is not called after each training epoch. Run the formal CASF-2016 scoring
+Run the formal CASF-2016 scoring
 evaluation explicitly after model selection:
 
 ```bash
@@ -287,80 +280,10 @@ receptor representation. When reporting docking results, distinguish:
 - top-1 performance from best-of-N performance;
 - native-pose supervision from decoy-only supervision.
 
-## Evaluation and leakage control
-
-For a paper-quality experiment, preserve the following boundaries:
-
-1. Fix train/validation/test identifiers before training and archive them with
-   the run configuration.
-2. Select checkpoints and hyperparameters only with training and validation
-   data.
-3. Keep CASF-2016 out of PDBbind affinity training, pose-decoy construction,
-   early stopping, and checkpoint selection.
-4. Keep ADMET test scaffolds fixed and hold out validation scaffolds as complete
-   groups.
-5. Use the same conformer count and RMSD definition for every conformer method
-   in a comparison.
-6. For every table, report the random seeds, number of independent runs,
-   aggregation rule, and uncertainty estimate.
-7. Record any failed molecules or complexes and the deterministic rule used to
-   exclude them.
-
-The affinity V2 random split prevents exact PDB-code overlap but does not by
-itself remove protein-family, ligand-scaffold, or close-homologue overlap. Use
-cluster- or scaffold-aware splits for claims about stronger out-of-distribution
-generalization.
-
-## Reproducibility record
-
-Every formal run should retain:
-
-```text
-git commit
-Python, PyTorch, CUDA, and GPU versions
-complete command line
-random seeds and data split identifiers
-dataset release and checksums
-pretrained-checkpoint checksum and provenance
-epoch-level training/validation metrics
-checkpoint-selection metric
-final per-sample predictions
-aggregate metrics with uncertainty
-```
-
-A minimal machine-readable run record can be produced with:
-
-```bash
-git rev-parse HEAD
-python -c "import torch; print(torch.__version__, torch.version.cuda)"
-python -m pip freeze
-```
-
-Archive the resulting environment record with the corresponding experiment
-artifact.
-
-## Validation
-
-The following checks cover imports and command-line interfaces:
-
-```bash
-git ls-files -z '*.py' |
-  xargs -0 python -m py_compile
-
-python docking/test/test_rt_initializer.py --help
-```
-
-The maintained Python evaluators generate predictions and summary metrics
-without vendoring a benchmark data package.
-
-For a new environment, also run every `--help` command from the Environment
-section before allocating GPUs. Full training tests require the corresponding
-datasets.
 
 ## Responsible interpretation
 
-This repository implements research models and benchmarking pipelines. It does
-not provide validated clinical, safety, or therapeutic recommendations.
+This repository implements research models and benchmarking pipelines. 
 Predicted affinities, molecular properties, conformers, and poses require
 independent computational and experimental validation before scientific or
 operational use.
