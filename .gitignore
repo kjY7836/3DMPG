@@ -75,5 +75,3 @@
 !/admet/tests/
 !/admet/tests/test_training_mode.py
 !/admet/tests/test_paper.py
-
-!/conformationgen
