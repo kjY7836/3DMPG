@@ -1,26 +1,17 @@
-"""Training script for conf_gen_model with optional pretrained checkpoint loading.
-
-Default hyper-parameters follow user requirements:
-- pretrained checkpoint: optional via --ckpt
-- learning rate: 2e-5
-- batch size: 128
-- epochs: 50
-- warmup ratio: 0.06
-- recycle times: 4
-- coordinate loss: L1 (conf_gen style), weight 1.0
-- distance loss: L1 (conf_gen style), weight 1.0
-"""
+"""Fine-tune the conformer generator with optional pretrained weights."""
 
 from __future__ import annotations
 
 import argparse
 import math
 import os
+import random
 import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Dict, Tuple
 
+import numpy as np
 import torch
 from rdkit import RDLogger
 from torch.optim import AdamW
@@ -118,13 +109,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--hidden-dim", "--hidden_dim", dest="hidden_dim", type=int, default=512)
     parser.add_argument("--num-layers", "--num_layers", dest="num_layers", type=int, default=6)
     parser.add_argument("--heads", type=int, default=8)
-    parser.add_argument("--dropout", type=float, default=0.0)
+    parser.add_argument("--dropout", type=float, default=0.25)
     parser.add_argument(
         "--use-gradient-checkpointing",
         "--use_gradient_checkpointing",
         dest="use_gradient_checkpointing",
-        action="store_true",
-        help="Enable activation checkpointing in EMolGNet layers.",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Checkpoint EMolGNet layer activations during training. On by default; pass --no-use-gradient-checkpointing to disable.",
     )
     parser.add_argument("--r-cut", "--r_cut", dest="r_cut", type=float, default=6.0)
     parser.add_argument("--max-num-neighbors", "--max_num_neighbors", dest="max_num_neighbors", type=int, default=32)
@@ -159,6 +151,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def set_seed(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed % (2**32))
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
@@ -547,6 +541,10 @@ def main() -> None:
             f"lr={curr_lr:.3e}"
         )
 
+        is_best = val_metrics["loss"] < best_val_loss
+        if is_best:
+            best_val_loss = val_metrics["loss"]
+
         epoch_ckpt = {
             "epoch": epoch,
             "global_step": global_step,
@@ -561,8 +559,7 @@ def main() -> None:
         if epoch % args.save_every_epochs == 0:
             torch.save(epoch_ckpt, save_dir / f"epoch_{epoch:03d}.pt")
 
-        if val_metrics["loss"] < best_val_loss:
-            best_val_loss = val_metrics["loss"]
+        if is_best:
             torch.save(epoch_ckpt, save_dir / "best.pt")
 
     final_ckpt = {

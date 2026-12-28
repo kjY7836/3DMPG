@@ -12,6 +12,12 @@ from torch_geometric.nn import MessagePassing
 from torch_geometric.utils import softmax
 from torch_geometric.nn.inits import reset
 from torch_scatter import scatter
+if __name__ == "__main__":
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from utils.molecular_utils import NUM_ATOM_TYPES, NUM_BOND_TYPES
 
 

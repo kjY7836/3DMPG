@@ -8,12 +8,14 @@ import numpy as np
 import os
 import copy
 import pickle
+from collections import defaultdict
+from io import BytesIO
+from pathlib import Path
 import lmdb
 from rdkit import Chem
 from tqdm import tqdm
 from rdkit.Chem import rdMolTransforms
 from rdkit.Chem import AllChem
-from rdkit.Chem.rdMolAlign import GetBestRMS
 from rdkit.Chem.rdForceFieldHelpers import MMFFOptimizeMolecule
 from rdkit.Chem import rdMolAlign as MA
 from scipy.spatial.transform import Rotation
@@ -265,6 +267,17 @@ def _is_invalid_reference_entry(smi, mol_list, filter_invalid_mode="quality"):
         return True
 
 
+class PredictionUnpickler(pickle.Unpickler):
+    """Read prediction tensors on CPU even when inference saved them on CUDA."""
+
+    def find_class(self, module, name):
+        if module == "torch.storage" and name == "_load_from_bytes":
+            import torch
+
+            return lambda payload: torch.load(BytesIO(payload), map_location="cpu", weights_only=True)
+        return super().find_class(module, name)
+
+
 def data_pre(
     predict_path,
     data_path,
@@ -273,79 +286,77 @@ def data_pre(
     strict_missing_predict=False,
 ):
 
-    predict = pd.read_pickle(predict_path)
     data = pd.read_pickle(data_path)
     data = data.groupby("smi")["mol"].apply(list).reset_index()
 
     raw_ref_size = len(data)
-    dropped_invalid_ref = 0
-    if filter_invalid_mode != "none":
-        invalid_mask = data.apply(
-            lambda row: _is_invalid_reference_entry(
-                row["smi"], row["mol"], filter_invalid_mode=filter_invalid_mode
-            ),
-            axis=1,
-        )
-        dropped_invalid_ref = int(invalid_mask.sum())
-        if dropped_invalid_ref > 0:
-            print(
-                f"[data_pre] dropped invalid reference molecules: {dropped_invalid_ref} "
-                f"(mode={filter_invalid_mode})"
-            )
-        data = data[~invalid_mask].reset_index(drop=True)
+    molecule_rows = {}
+    atom_counts = {}
+    for smi, mol_list in data.itertuples(index=False, name=None):
+        status = "missing_prediction"
+        if _is_invalid_reference_entry(smi, mol_list, filter_invalid_mode):
+            status = "invalid_reference"
+        elif "." in smi:
+            status = "disconnected"
+        else:
+            atom_counts[smi] = Chem.RemoveHs(mol_list[0]).GetNumAtoms()
+        molecule_rows[smi] = {
+            "smi": smi,
+            "reference_conformers": len(mol_list),
+            "predicted_conformers": 0,
+            "status": status,
+        }
 
-    smi_list, predict_list = [], []
+    with open(predict_path, "rb") as file:
+        predict = PredictionUnpickler(file).load()
+    predicted_coords = defaultdict(list)
+    invalid_prediction_smis = set()
     for batch in predict:
-        sz = batch["bsz"]
-        for i in range(sz):
-            smi_list.append(batch["smi_name"][i])
-            coord_predict = batch["coord_predict"][i]
-            coord_target = batch["coord_target"][i]
-            coord_mask = coord_target[:, 0].ne(0)
-            coord_predict = coord_predict[coord_mask, :].cpu().numpy()
+        for i in range(batch["bsz"]):
+            smi = batch["smi_name"][i]
+            if smi not in atom_counts:
+                continue
+            n_atoms = atom_counts[smi]
+            coords = batch["coord_predict"][i, :n_atoms].cpu().float().numpy()
+            if coords.shape != (n_atoms, 3) or not np.isfinite(coords).all():
+                invalid_prediction_smis.add(smi)
+                continue
             if normalize:
-                coord_predict = coord_predict - coord_predict.mean(axis=0)
+                coords = coords - coords.mean(axis=0)
+            predicted_coords[smi].append(coords)
 
-            predict_list.append(coord_predict)
-
-    predict_df = pd.DataFrame({"smi": smi_list, "predict_coord": predict_list})
-    predict_df = predict_df.groupby("smi")["predict_coord"].apply(list).reset_index()
-
-    df = pd.merge(data, predict_df, on="smi", how="left")
-    n_miss = int(df["predict_coord"].isna().sum())
+    n_miss = len(atom_counts.keys() - predicted_coords.keys())
     if n_miss > 0:
         if strict_missing_predict:
-            raise ValueError(
-                "{} 个 SMILES 在推理结果中缺失（merge 后为 NaN）。常见原因：多 GPU 推理时各 rank "
-                "曾写入同一 pkl 导致覆盖或只保留分片。请使用单进程推理（例如 "
-                "`--distributed-world-size 1` 与 `CUDA_VISIBLE_DEVICES=0`），或使用已合并分片的 "
-                "infer 输出后重试。".format(n_miss)
-            )
-        print(
-            "[data_pre] missing predictions detected and dropped: "
-            f"{n_miss}. This count is removed from denominator."
-        )
-        df = df[~df["predict_coord"].isna()].reset_index(drop=True)
+            raise ValueError(f"{n_miss} reference molecules have no valid prediction in {predict_path}.")
+        print(f"[data_pre] excluded {n_miss} molecules without valid predictions from the aggregate.")
 
-    print("preprocessing 1...")
-    ref_mols_list, gen_mols_list = [], []
-    dropped_dot = 0
-    for smi, mol_list, pos_list in zip(df["smi"], df["mol"], df["predict_coord"]):
-        if "." in smi:
-            dropped_dot += 1
+    evaluated_smis, ref_mols_list, gen_mols_list = [], [], []
+    for smi, mol_list in data.itertuples(index=False, name=None):
+        if smi in invalid_prediction_smis:
+            molecule_rows[smi]["status"] = "invalid_prediction"
+        if smi not in predicted_coords:
             continue
+        pos_list = predicted_coords[smi]
+        molecule_rows[smi]["predicted_conformers"] = len(pos_list)
+        if smi not in invalid_prediction_smis:
+            molecule_rows[smi]["status"] = "ok"
+        evaluated_smis.append(smi)
         ref_mols_list.append(mol_list)
         gen_mols = [set_rdmol_positions(mol_list[0], pos) for pos in pos_list]
         gen_mols_list.append(gen_mols)
-    print("preprocessing 2...")
 
+    dropped_invalid_ref = sum(row["status"] == "invalid_reference" for row in molecule_rows.values())
+    dropped_dot = sum(row["status"] == "disconnected" for row in molecule_rows.values())
     stats = {
         "raw_ref_size": raw_ref_size,
-        "after_invalid_filter": len(data),
+        "after_invalid_filter": raw_ref_size - dropped_invalid_ref,
         "dropped_invalid_ref": dropped_invalid_ref,
         "dropped_missing_predict": n_miss,
         "dropped_multi_fragment": dropped_dot,
         "effective_denominator": len(ref_mols_list),
+        "evaluated_smis": evaluated_smis,
+        "molecule_rows": molecule_rows,
     }
     print(
         "[data_pre] denominator summary: "
@@ -358,24 +369,22 @@ def data_pre(
     return ref_mols_list, gen_mols_list, stats
 
 
-def get_rmsd_min(ref_mols, gen_mols, use_ff=False, threshold=0.5):
-    rmsd_mat = np.zeros([len(ref_mols), len(gen_mols)], dtype=np.float32)
-    for i, gen_mol in enumerate(gen_mols):
-        gen_mol_c = copy.deepcopy(gen_mol)
+def get_rmsd_min(ref_mols, gen_mols, use_ff=False, threshold=0.5, include_best=False):
+    refs = [Chem.RemoveHs(mol) for mol in ref_mols]
+    rmsd_mat_min = np.full(len(refs), np.inf, dtype=np.float32)
+    for gen_mol in gen_mols:
+        gen_mol_c = Chem.Mol(gen_mol)
         if use_ff:
             MMFFOptimizeMolecule(gen_mol_c)
-        for j, ref_mol in enumerate(ref_mols):
-            ref_mol_c = copy.deepcopy(ref_mol)
-            rmsd_mat[j, i] = get_best_rmsd(gen_mol_c, ref_mol_c)
-    rmsd_mat_min = rmsd_mat.min(-1)
-    return (rmsd_mat_min <= threshold).mean(), rmsd_mat_min.mean()
-
-
-def get_best_rmsd(gen_mol, ref_mol):
-    gen_mol = Chem.RemoveHs(gen_mol)
-    ref_mol = Chem.RemoveHs(ref_mol)
-    rmsd = MA.GetBestRMS(gen_mol, ref_mol)
-    return rmsd
+        gen_mol_c = Chem.RemoveHs(gen_mol_c)
+        for j, ref_mol in enumerate(refs):
+            # RDKit aligns the probe in place. Use a fresh copy for each pair.
+            rmsd = MA.GetBestRMS(Chem.Mol(gen_mol_c), ref_mol)
+            rmsd_mat_min[j] = min(rmsd_mat_min[j], rmsd)
+    metrics = (rmsd_mat_min <= threshold).mean(), rmsd_mat_min.mean()
+    if include_best:
+        return (*metrics, rmsd_mat_min.min())
+    return metrics
 
 
 def set_rdmol_positions(rdkit_mol, pos):
@@ -394,14 +403,13 @@ def print_results(cov, mat):
 
 def single_process(content):
     ref_mols, gen_mols, use_ff, threshold = content
-    cov, mat = get_rmsd_min(ref_mols, gen_mols, use_ff, threshold)
-    return cov, mat
+    return get_rmsd_min(ref_mols, gen_mols, use_ff, threshold, include_best=True)
 
 
 def process(content):
     try:
         return single_process(content)
-    except:
+    except (ValueError, RuntimeError):
         return None
 
 
@@ -413,6 +421,7 @@ def cal_metrics(
     nthreads=40,
     filter_invalid_mode="quality",
     strict_missing_predict=False,
+    return_rows=False,
 ):
     ref_mols_list, gen_mols_list, stats = data_pre(
         predict_path,
@@ -422,24 +431,40 @@ def cal_metrics(
         strict_missing_predict=strict_missing_predict,
     )
 
-    if len(ref_mols_list) == 0:
+    if not ref_mols_list and not return_rows:
         raise RuntimeError("No valid samples remain for metric calculation after filtering.")
 
     print("cal_metrics...")
     print(f"[cal_metrics] effective denominator: {stats['effective_denominator']}")
     cov_list, mat_list = [], []
-    content_list = []
-    for ref_mols, gen_mols in zip(ref_mols_list, gen_mols_list):
-        content_list.append((ref_mols, gen_mols, use_ff, threshold))
+    rows = stats["molecule_rows"]
+    content_list = [(ref_mols, gen_mols, use_ff, threshold) for ref_mols, gen_mols in zip(ref_mols_list, gen_mols_list)]
     with Pool(nthreads) as pool:
-        for inner_output in tqdm(pool.imap(process, content_list)):
+        results = tqdm(pool.imap(process, content_list), total=len(content_list))
+        for inner_output, smi in zip(results, stats["evaluated_smis"]):
             if inner_output is None:
+                rows[smi]["status"] = "rmsd_failed"
                 continue
-            cov, mat = inner_output
+            cov, mat, best = inner_output
+            rows[smi].update(cov=cov, mat_angstrom=mat, best_rmsd_angstrom=best)
             cov_list.append(cov)
             mat_list.append(mat)
-    print_results(cov_list, mat_list)
+    if cov_list:
+        print_results(cov_list, mat_list)
+    if return_rows:
+        columns = ["smi", "reference_conformers", "predicted_conformers", "status", "cov", "mat_angstrom", "best_rmsd_angstrom"]
+        return pd.DataFrame.from_records(list(rows.values()), columns=columns)
     return True
+
+
+def write_molecule_csv(csv_path, mpg, threshold):
+    keys = ["smi", "reference_conformers"]
+    table = mpg.set_index(keys).add_prefix("mpg_")
+    table.insert(0, "threshold_angstrom", threshold)
+    path = Path(csv_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(path, encoding="utf-8-sig")
+    print(f"[cal_metrics] wrote {len(table)} molecules to {path}")
 
 
 def main():
@@ -489,8 +514,8 @@ def main():
         action="store_true",
         help="Raise error if reference SMILES are missing in predictions instead of dropping from denominator.",
     )
+    parser.add_argument("--per-molecule-csv", help="Write one row per reference SMILES to this CSV.")
     args = parser.parse_args()
-
     if args.mode == "gen_data":
         # generate test data
         output_dir = args.output_dir
@@ -502,23 +527,23 @@ def main():
         print(content_list[0])
         write_lmdb(content_list, output_dir, name, nthreads=args.nthreads)
 
-    ### Uni-Mol predicting... ###
 
     elif args.mode == "cal_metrics":
         # cal metrics
-        predict_file = args.predict_file
-        data_path = args.reference_file
-        use_ff = False
-        threshold = args.threshold
-        cal_metrics(
-            predict_file,
-            data_path,
-            use_ff,
-            threshold,
-            args.nthreads,
+        metric_options = dict(
+            threshold=args.threshold,
+            nthreads=args.nthreads,
             filter_invalid_mode=args.filter_invalid_mode,
             strict_missing_predict=args.strict_missing_predict,
         )
+        mpg = cal_metrics(
+            args.predict_file,
+            args.reference_file,
+            return_rows=bool(args.per_molecule_csv),
+            **metric_options,
+        )
+        if args.per_molecule_csv:
+            write_molecule_csv(args.per_molecule_csv, mpg, args.threshold)
 
 
 if __name__ == "__main__":

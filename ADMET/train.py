@@ -36,116 +36,7 @@ from metrics import classification_metrics, optimal_f1_threshold, regression_met
 from model import ADMETFineTuner, load_pretrained_encoder  # noqa: E402
 
 
-# Validated defaults formerly supplied by the local multi-task launcher. Keeping
-# them next to the single-task entry point makes every property reproducible
-# without depending on an auxiliary orchestration script.
-TASK_TRAINING_DEFAULTS: dict[str, dict[str, Any]] = {
-    "ames": {
-        "epochs": 110, "batch_size": 32, "lr": 7.5e-5, "lr_decay": 0.995,
-        "dropout": 0.30, "weight_decay": 5.0e-5, "patience": 40,
-        "regression_loss": "mse", "classification_weighting": "balanced",
-        "trainable_encoder_layers": -1, "coord_update_layers": 6,
-        "pooling": "set2set", "selection_metric": "roc_auc",
-        "gradient_checkpointing": True,
-    },
-    "bbb": {
-        "epochs": 120, "batch_size": 32, "eval_batch_size": 16,
-        "lr": 5.0e-5, "lr_decay": 0.995,
-        "dropout": 0.30, "weight_decay": 2.0e-5, "patience": 40,
-        "regression_loss": "mse", "classification_weighting": "none",
-        "classification_threshold_mode": "fixed", "classification_threshold": 0.5,
-        "trainable_encoder_layers": -1, "coord_update_layers": 3,
-        "pooling": "set2set_count", "set2set_steps": 3,
-        "selection_metric": "roc_auc",
-        "gradient_checkpointing": True,
-    },
-    "cyp_2c9": {
-        "epochs": 160, "batch_size": 16, "eval_batch_size": 32,
-        "lr": 3.0e-5, "lr_decay": 0.995,
-        "dropout": 0.40, "weight_decay": 1.0e-4, "patience": 40,
-        "regression_loss": "huber", "huber_delta": 1.0,
-        "regression_sampling": "none", "classification_weighting": "none",
-        "trainable_encoder_layers": 2, "coord_update_layers": 6,
-        "pooling": "set2set", "set2set_steps": 3,
-        "selection_metric": "rmse",
-        "gradient_checkpointing": False,
-    },
-    "cyp_2d6": {
-        "epochs": 150, "batch_size": 16, "lr": 5.0e-5, "lr_decay": 0.995,
-        "dropout": 0.30, "weight_decay": 1.0e-5, "patience": 40,
-        "regression_loss": "mse", "classification_weighting": "none",
-        "trainable_encoder_layers": -1, "coord_update_layers": 6,
-        "pooling": "set2set", "selection_metric": "rmse",
-        "gradient_checkpointing": False,
-    },
-    "cyp_3a4": {
-        "epochs": 150, "batch_size": 20, "eval_batch_size": 32,
-        "lr": 6.0e-5, "lr_decay": 0.995,
-        "dropout": 0.30, "weight_decay": 3.0e-5, "patience": 40,
-        "regression_loss": "huber", "huber_delta": 1.0,
-        "regression_sampling": "none", "classification_weighting": "none",
-        "trainable_encoder_layers": -1, "coord_update_layers": 3,
-        "pooling": "mean_max_count", "selection_metric": "rmse",
-        "gradient_checkpointing": False,
-    },
-    "human_mic_cl": {
-        "epochs": 130, "batch_size": 24, "lr": 7.5e-5, "lr_decay": 0.995,
-        "dropout": 0.25, "weight_decay": 1.0e-5, "patience": 40,
-        "regression_loss": "huber", "huber_delta": 1.0,
-        "classification_weighting": "none",
-        "trainable_encoder_layers": -1, "coord_update_layers": 6,
-        "pooling": "set2set", "selection_metric": "rmse",
-        "gradient_checkpointing": False,
-    },
-    "logd": {
-        "epochs": 110, "batch_size": 32, "lr": 1.0e-4, "lr_decay": 0.995,
-        "dropout": 0.15, "weight_decay": 1.0e-5, "patience": 40,
-        "regression_loss": "mse", "classification_weighting": "none",
-        "trainable_encoder_layers": -1, "coord_update_layers": 6,
-        "pooling": "set2set", "selection_metric": "rmse",
-        "gradient_checkpointing": True,
-    },
-    "mouse_mic_cl": {
-        "epochs": 140, "batch_size": 12, "eval_batch_size": 32,
-        "lr": 4.0e-5, "lr_decay": 0.995,
-        "dropout": 0.30, "weight_decay": 3.0e-5, "patience": 40,
-        "regression_loss": "mse", "classification_weighting": "none",
-        "trainable_encoder_layers": -1, "coord_update_layers": 6,
-        "pooling": "mean_max", "selection_metric": "rmse",
-        "gradient_checkpointing": False,
-    },
-    "ppb": {
-        "epochs": 200, "batch_size": 16, "eval_batch_size": 32,
-        "lr": 4.5e-5, "lr_decay": 0.995,
-        "dropout": 0.25, "weight_decay": 2.0e-5, "patience": 40,
-        "regression_loss": "mse",
-        "regression_sampling": "none", "regression_sampling_bins": 5,
-        "regression_sampling_power": 0.5, "classification_weighting": "none",
-        "prediction_min": 0.0, "prediction_max": 1.0,
-        "trainable_encoder_layers": -1, "coord_update_layers": 6,
-        "pooling": "mean_max", "selection_metric": "rmse",
-        "gradient_checkpointing": False,
-    },
-    "rat_mic_cl": {
-        "epochs": 150, "batch_size": 16, "lr": 4.5e-5, "lr_decay": 0.995,
-        "dropout": 0.30, "weight_decay": 3.0e-5, "patience": 40,
-        "regression_loss": "huber", "huber_delta": 1.0,
-        "regression_sampling": "none", "classification_weighting": "none",
-        "trainable_encoder_layers": -1, "coord_update_layers": 3,
-        "pooling": "mean_max", "selection_metric": "rmse",
-        "gradient_checkpointing": False,
-    },
-    "solubility": {
-        "epochs": 150, "batch_size": 24, "eval_batch_size": 32,
-        "lr": 4.0e-5, "lr_decay": 0.995,
-        "dropout": 0.25, "weight_decay": 2.0e-5, "patience": 40,
-        "regression_loss": "mse", "classification_weighting": "none",
-        "trainable_encoder_layers": -1, "coord_update_layers": 3,
-        "pooling": "set2set_count", "set2set_steps": 4,
-        "selection_metric": "rmse",
-        "gradient_checkpointing": True,
-    },
-}
+from presets import COMMON, TASK_TRAINING_DEFAULTS  # noqa: E402
 
 
 def _selected_task(argv: list[str] | None) -> str:
@@ -183,6 +74,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Fraction of all optimization steps used for linear warmup (default: 0.05)",
     )
     parser.add_argument("--weight-decay", "--weight_decay", "--decay", type=float, default=0.0)
+    parser.add_argument("--lr-schedule", choices=("exponential", "cosine"), default="exponential")
+    parser.add_argument("--ranking-weight", type=float, default=0.0)
+    parser.add_argument("--ema-decay", type=float, default=0.0, help="0 disables parameter averaging")
+    parser.add_argument("--regression-head", choices=("linear", "sigmoid"), default="linear")
+    parser.add_argument("--classification-average", choices=("probability", "logit"), default="probability")
     parser.add_argument("--adam-beta1", "--adam_beta1", type=float, default=0.9)
     parser.add_argument("--adam-beta2", "--adam_beta2", type=float, default=0.999)
     parser.add_argument("--adam-eps", "--adam_eps", type=float, default=1e-8)
@@ -226,6 +122,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Fixed classification probability threshold (default: 0.5)",
     )
     parser.add_argument(
+        "--fixed-test-threshold", action=argparse.BooleanOptionalAction, default=False,
+        help="Keep --classification-threshold for test F1 while recording the validation optimum (BBB)",
+    )
+    parser.add_argument(
         "--prediction-min", "--prediction_min", type=float, default=None,
         help="Optional lower bound applied to regression predictions during validation/test",
     )
@@ -240,9 +140,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--grad-clip", type=float, default=5.0)
     parser.add_argument("--val-fraction", type=float, default=0.1)
     parser.add_argument(
+        "--val-conformer-mode", choices=("first", "mean"), default="first",
+        help="Validation with the first conformer or molecule-wise mean over all conformers",
+    )
+    parser.add_argument(
         "--test-conformer-mode", "--test_conformer_mode",
         choices=("first", "mean"), default="first",
         help="Test with the first conformer or the mean prediction over all available conformers",
+    )
+    parser.add_argument(
+        "--skip-test", action="store_true",
+        help="Save the best checkpoint and validation results without evaluating the test split",
     )
 
     parser.add_argument("--hidden-dim", type=int, default=512)
@@ -271,6 +179,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="-1 fine-tunes all encoder layers; 0 freezes the encoder; N trains only the last N layers",
     )
     parser.add_argument(
+        "--frozen-encoder-eval", action=argparse.BooleanOptionalAction, default=False,
+        help="Disable dropout in frozen encoder blocks during training (enabled in the PPB preset)",
+    )
+    parser.add_argument(
         "--coord-update-layers", "--coord_update_layers", type=int, default=-1,
         help="-1 updates coordinates in all encoder layers; 0 disables updates; N updates only the first N layers",
     )
@@ -285,13 +197,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--split-seed", "--split_seed", type=int, default=None,
         help="Scaffold train/validation split seed (default: 42)",
     )
+    parser.add_argument("--cv-fold", type=int, choices=range(5), help="Five-fold scaffold validation index (overrides val fraction)")
     parser.add_argument("--num-workers", type=int, default=4)
-    parser.add_argument("--device", default="cuda:1" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--log-interval", type=int, default=50)
     parser.add_argument("--no-tqdm", action="store_true", help="Disable dynamic progress bars")
     parser.set_defaults(
         split_seed=42,
         test_conformer_mode="mean",
+        **COMMON,
         **TASK_TRAINING_DEFAULTS[task],
     )
     return parser.parse_args(argv)
@@ -330,12 +244,37 @@ def configure_encoder_trainability(model: ADMETFineTuner, last_n: int) -> tuple[
     return trainable, total
 
 
-def make_scheduler(optimizer: Adam, total_steps: int, warmup_ratio: float, steps_per_epoch: int, decay: float) -> LambdaLR:
+def set_training_mode(model: ADMETFineTuner, *, frozen_encoder_eval: bool = False) -> None:
+    """Keep frozen feature extraction deterministic while training the suffix/head."""
+    model.train()
+    if not frozen_encoder_eval:
+        return
+    if not any(parameter.requires_grad for parameter in model.encoder.parameters()):
+        model.encoder.eval()
+        return
+    # Check whole blocks: parameterless Dropout children inside trainable blocks
+    # must remain in training mode. layer.eval() also disables attention's
+    # functional dropout, which cannot be switched off via nn.Dropout alone.
+    blocks = (
+        model.encoder.node_embedding,
+        getattr(model.encoder, "edge_embedding", None),
+        *model.encoder.layers,
+        model.encoder.output_proj,
+    )
+    for block in blocks:
+        if block is not None and not any(parameter.requires_grad for parameter in block.parameters()):
+            block.eval()
+
+
+def make_scheduler(optimizer: Adam, total_steps: int, warmup_ratio: float, steps_per_epoch: int, decay: float, schedule: str = "exponential") -> LambdaLR:
     warmup_steps = int(round(total_steps * warmup_ratio))
 
     def scale(step: int) -> float:
         if warmup_steps > 0 and step < warmup_steps:
             return max(1e-8, (step + 1) / warmup_steps)
+        if schedule == "cosine":
+            progress = min(1.0, (step - warmup_steps) / max(1, total_steps - warmup_steps))
+            return 0.5 * (1 + math.cos(math.pi * progress))
         decay_epochs = max(0.0, (step - warmup_steps) / max(1, steps_per_epoch))
         return decay**decay_epochs
 
@@ -385,6 +324,14 @@ def make_loader(dataset: ADMET3DDataset, batch_size: int, shuffle: bool, args: a
     )
 
 
+def pairwise_ranking_loss(logits, labels):
+    positive = logits[labels == 1]
+    negative = logits[labels == 0]
+    if not positive.numel() or not negative.numel():
+        return logits.sum() * 0
+    return nn.functional.softplus(negative[None, :] - positive[:, None]).mean()
+
+
 def train_epoch(
     model: nn.Module,
     loader: DataLoader,
@@ -399,8 +346,11 @@ def train_epoch(
     log_interval: int,
     description: str,
     show_progress: bool,
+    frozen_encoder_eval: bool = False,
+    ranking_weight: float = 0.0,
+    ema: torch.optim.swa_utils.AveragedModel | None = None,
 ) -> float:
-    model.train()
+    set_training_mode(model, frozen_encoder_eval=frozen_encoder_eval)
     total_loss = 0.0
     total_items = 0
     progress = tqdm(
@@ -418,12 +368,16 @@ def train_epoch(
         optimizer.zero_grad(set_to_none=True)
         prediction = model(batch)
         loss = criterion(prediction, target)
+        if ranking_weight:
+            loss = loss + ranking_weight * pairwise_ranking_loss(prediction, target)
         if not torch.isfinite(loss):
             raise FloatingPointError(f"Non-finite training loss at step {step}: {loss.item()}")
         loss.backward()
         if grad_clip > 0:
             nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
         optimizer.step()
+        if ema is not None:
+            ema.update_parameters(model)
         scheduler.step()
         count = target.numel()
         total_loss += float(loss.detach()) * count
@@ -452,6 +406,7 @@ def evaluate(
     description: str = "evaluation",
     show_progress: bool = True,
     aggregate_conformers: bool = False,
+    classification_average: str = "probability",
     classification_threshold: float = 0.5,
     prediction_min: float | None = None,
     prediction_max: float | None = None,
@@ -493,7 +448,7 @@ def evaluate(
             if not np.allclose(molecule_targets, molecule_targets[0]):
                 raise ValueError(f"Inconsistent targets across conformers for mol_idx={mol_id}")
             molecule_predictions = y_pred[mask]
-            if task_type == "classification":
+            if task_type == "classification" and classification_average == "probability":
                 probabilities = 1.0 / (1.0 + np.exp(-np.clip(molecule_predictions, -50.0, 50.0)))
                 mean_probability = float(np.clip(probabilities.mean(), 1e-7, 1.0 - 1e-7))
                 mean_prediction = math.log(mean_probability / (1.0 - mean_probability))
@@ -583,7 +538,7 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
     task_type = TASKS[task][1]
     records = load_manifest_records(task, args.data_3d_root)
     train_records, val_records, test_records = scaffold_train_val_test_split(
-        records, val_fraction=args.val_fraction, seed=split_seed
+        records, val_fraction=args.val_fraction, seed=split_seed, cv_fold=args.cv_fold
     )
     assert_disjoint_scaffolds(train_records, val_records, test_records)
     print(
@@ -593,13 +548,11 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
     )
 
     train_set = ADMET3DDataset(train_records, random_conformer=True, seed=args.seed)
-    val_set = ADMET3DDataset(val_records, random_conformer=False, seed=args.seed) if val_records else None
-    test_set = ADMET3DDataset(
-        test_records,
-        random_conformer=False,
-        all_conformers=args.test_conformer_mode == "mean",
-        seed=args.seed,
-    )
+    val_conformer_mode = getattr(args, "val_conformer_mode", "first")
+    val_set = ADMET3DDataset(
+        val_records, random_conformer=False,
+        all_conformers=val_conformer_mode == "mean", seed=args.seed,
+    ) if val_records else None
     batch_size = args.batch_size or (16 if task_type == "classification" else 32)
     print(
         f"[{task}] train config: pretrained={args.pretrained} epochs={args.epochs} "
@@ -610,12 +563,13 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
         f"regression_sampling={args.regression_sampling} "
         f"classification_weighting={args.classification_weighting} "
         f"trainable_encoder_layers={args.trainable_encoder_layers} pooling={args.pooling} "
-        f"coord_update_layers={args.coord_update_layers} selection_metric={args.selection_metric}",
+        f"coord_update_layers={args.coord_update_layers} selection_metric={args.selection_metric} "
+        f"frozen_encoder_eval={args.frozen_encoder_eval} "
+        f"val_conformer_mode={val_conformer_mode} test_conformer_mode={args.test_conformer_mode}",
         flush=True,
     )
     train_loader = make_loader(train_set, batch_size, True, args)
     val_loader = make_loader(val_set, args.eval_batch_size, False, args) if val_set else None
-    test_loader = make_loader(test_set, args.eval_batch_size, False, args)
 
     device = torch.device(args.device)
     model = ADMETFineTuner(
@@ -656,6 +610,11 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
         values = np.asarray([record.value for record in train_records], dtype=np.float64)
         target_mean = float(values.mean())
         target_std = max(float(values.std()), 1e-8)
+        if args.regression_head == "sigmoid":
+            if not np.all((values >= 0) & (values <= 1)):
+                raise ValueError("Sigmoid regression requires labels in [0, 1]")
+            model.sigmoid_output = True
+            target_mean, target_std = 0.0, 1.0
         criterion = nn.MSELoss() if args.regression_loss == "mse" else nn.HuberLoss(delta=args.huber_delta)
 
     optimizer = Adam(
@@ -666,7 +625,12 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
         weight_decay=args.weight_decay,
     )
     total_steps = max(1, args.epochs * len(train_loader))
-    scheduler = make_scheduler(optimizer, total_steps, args.warmup_ratio, len(train_loader), args.lr_decay)
+    scheduler = make_scheduler(optimizer, total_steps, args.warmup_ratio, len(train_loader), args.lr_decay, args.lr_schedule)
+    ema = None
+    if args.ema_decay:
+        from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
+        ema = AveragedModel(model, multi_avg_fn=get_ema_multi_avg_fn(args.ema_decay))
+    validation_model = ema.module if ema is not None else model
 
     task_dir = args.output_dir / task
     task_dir.mkdir(parents=True, exist_ok=True)
@@ -674,6 +638,7 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
     checkpoint_path = task_dir / "best.pt"
     best_value: float | None = None
     best_epoch = 0
+    best_validation_metrics: dict[str, float] | None = None
     stale_epochs = 0
 
     with history_path.open("w", newline="", encoding="utf-8") as history_file:
@@ -694,10 +659,13 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
                 log_interval=args.log_interval,
                 description=f"{task} train {epoch}/{args.epochs}",
                 show_progress=not args.no_tqdm,
+                ranking_weight=args.ranking_weight,
+                ema=ema,
+                frozen_encoder_eval=args.frozen_encoder_eval,
             )
             if val_loader is not None:
-                selection_metrics, _, _, _ = evaluate(
-                    model,
+                selection_metrics, val_target, val_prediction, val_ids = evaluate(
+                    validation_model,
                     val_loader,
                     criterion,
                     device,
@@ -706,6 +674,8 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
                     target_std=target_std,
                     description=f"{task} val {epoch}/{args.epochs}",
                     show_progress=not args.no_tqdm,
+                    classification_average=args.classification_average,
+                    aggregate_conformers=val_conformer_mode == "mean",
                     prediction_min=args.prediction_min,
                     prediction_max=args.prediction_max,
                 )
@@ -732,9 +702,10 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
             improved = best_value is None or (value > best_value if maximize else value < best_value)
             if improved:
                 best_value, best_epoch, stale_epochs = value, epoch, 0
+                best_validation_metrics = selection_metrics if val_loader is not None else None
                 atomic_torch_save(
                     {
-                        "model_state_dict": model.state_dict(),
+                        "model_state_dict": validation_model.state_dict(),
                         "task": task,
                         "task_type": task_type,
                         "epoch": epoch,
@@ -745,20 +716,31 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
                         "load_info": load_info,
                         "selection_metric": effective_selection_metric,
                         "selection_value": value,
+                        "validation_metrics": best_validation_metrics,
                     },
                     checkpoint_path,
                 )
+                if val_loader is not None:
+                    save_predictions(
+                        task_dir / "validation_predictions.csv",
+                        val_ids, val_target, val_prediction, task_type,
+                        classification_threshold=args.classification_threshold,
+                    )
             else:
                 stale_epochs += 1
                 if args.patience > 0 and stale_epochs >= args.patience:
                     print(f"[{task}] early stop at epoch {epoch}; best epoch={best_epoch}", flush=True)
                     break
 
-    payload = torch.load(checkpoint_path, map_location=device, weights_only=False)
-    model.load_state_dict(payload["model_state_dict"], strict=True)
+    del ema, validation_model
     classification_threshold = args.classification_threshold
+    validation_threshold: float | None = None
     validation_threshold_f1: float | None = None
-    if task_type == "classification" and args.classification_threshold_mode == "val_f1":
+    tune_threshold = task_type == "classification" and args.classification_threshold_mode == "val_f1"
+    if tune_threshold or not args.skip_test:
+        payload = torch.load(checkpoint_path, map_location=device, weights_only=False)
+        model.load_state_dict(payload["model_state_dict"], strict=True)
+    if tune_threshold:
         if val_loader is None:
             raise ValueError("classification_threshold_mode=val_f1 requires a validation split")
         threshold_set = ADMET3DDataset(
@@ -775,45 +757,68 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
             target_std=target_std,
             description=f"{task} validation threshold",
             show_progress=not args.no_tqdm,
+            classification_average=args.classification_average,
             aggregate_conformers=True,
         )
-        classification_threshold, validation_threshold_f1 = optimal_f1_threshold(
+        validation_threshold, validation_threshold_f1 = optimal_f1_threshold(
             threshold_target, threshold_logits
         )
+        # SCIS reports BBB at 0.5 and Ames at its validation optimum.
+        if not args.fixed_test_threshold:
+            classification_threshold = validation_threshold
+        payload["validation_threshold"] = validation_threshold
         payload["classification_threshold"] = classification_threshold
         payload["validation_threshold_f1"] = validation_threshold_f1
         atomic_torch_save(payload, checkpoint_path)
         print(
-            f"[{task}] validation F1 threshold={classification_threshold:.6g} "
+            f"[{task}] validation F1 threshold={validation_threshold:.6g} test threshold={classification_threshold:.6g} "
             f"validation_f1={validation_threshold_f1:.6g}",
             flush=True,
         )
-    test_metrics, y_true, y_pred, mol_ids = evaluate(
-        model,
-        test_loader,
-        criterion,
-        device,
-        task_type,
-        target_mean=target_mean,
-        target_std=target_std,
-        description=f"{task} test",
-        show_progress=not args.no_tqdm,
-        aggregate_conformers=args.test_conformer_mode == "mean",
-        classification_threshold=classification_threshold,
-        prediction_min=args.prediction_min,
-        prediction_max=args.prediction_max,
-    )
-    save_predictions(
-        task_dir / "test_predictions.csv", mol_ids, y_true, y_pred, task_type,
-        classification_threshold=classification_threshold,
-    )
+    test_metrics = None
+    if not args.skip_test:
+        test_set = ADMET3DDataset(
+            test_records,
+            random_conformer=False,
+            all_conformers=args.test_conformer_mode == "mean",
+            seed=args.seed,
+        )
+        test_loader = make_loader(test_set, args.eval_batch_size, False, args)
+        test_metrics, y_true, y_pred, mol_ids = evaluate(
+            model,
+            test_loader,
+            criterion,
+            device,
+            task_type,
+            target_mean=target_mean,
+            target_std=target_std,
+            description=f"{task} test",
+            show_progress=not args.no_tqdm,
+            classification_average=args.classification_average,
+            aggregate_conformers=args.test_conformer_mode == "mean",
+            classification_threshold=classification_threshold,
+            prediction_min=args.prediction_min,
+            prediction_max=args.prediction_max,
+        )
+        save_predictions(
+            task_dir / "test_predictions.csv", mol_ids, y_true, y_pred, task_type,
+            classification_threshold=classification_threshold,
+        )
     summary: dict[str, Any] = {
         "task": task,
         "task_type": task_type,
         "split": {"train": len(train_records), "val": len(val_records), "test": len(test_records)},
         "best_epoch": best_epoch,
+        "val_conformer_mode": val_conformer_mode,
+        "validation": best_validation_metrics,
         "test_conformer_mode": args.test_conformer_mode,
+        "conformer_data": str(args.data_3d_root),
         "training": {
+            "ranking_weight": args.ranking_weight,
+            "ema_decay": args.ema_decay,
+            "lr_schedule": args.lr_schedule,
+            "regression_head": args.regression_head,
+            "classification_average": args.classification_average,
             "epochs_requested": args.epochs,
             "batch_size": batch_size,
             "lr": args.lr,
@@ -823,6 +828,7 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
             "dropout": args.dropout,
             "patience": args.patience,
             "val_fraction": args.val_fraction,
+            "cv_fold": args.cv_fold,
             "split_seed": split_seed,
             "train_seed": args.seed,
             "gradient_checkpointing": args.gradient_checkpointing,
@@ -837,10 +843,12 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
             "classification_weighting": args.classification_weighting,
             "classification_threshold_mode": args.classification_threshold_mode,
             "classification_threshold": classification_threshold,
+            "validation_threshold": validation_threshold,
             "validation_threshold_f1": validation_threshold_f1,
             "prediction_min": args.prediction_min,
             "prediction_max": args.prediction_max,
             "trainable_encoder_layers": args.trainable_encoder_layers,
+            "frozen_encoder_eval": args.frozen_encoder_eval,
             "trainable_parameters": trainable_params,
             "total_parameters": total_params,
             "pretrained": str(args.pretrained),
@@ -850,12 +858,19 @@ def run_task(task: str, args: argparse.Namespace) -> dict[str, Any]:
     }
     with (task_dir / "summary.json").open("w", encoding="utf-8") as handle:
         json.dump(summary, handle, indent=2, ensure_ascii=False)
-    print(f"[{task}] test={test_metrics}", flush=True)
+    if test_metrics is not None:
+        print(f"[{task}] test={test_metrics}", flush=True)
     return summary
 
 
 def main() -> None:
     args = parse_args()
+    if args.ranking_weight < 0 or (args.ranking_weight and TASKS[args.task][1] != "classification"):
+        raise ValueError("Ranking weight must be nonnegative and requires classification")
+    if not 0 <= args.ema_decay < 1:
+        raise ValueError("ema_decay must be in [0, 1)")
+    if args.regression_head == "sigmoid" and TASKS[args.task][1] != "regression":
+        raise ValueError("Sigmoid regression head requires a regression task")
     if args.epochs <= 0:
         raise ValueError("epochs must be positive")
     if args.batch_size < 0 or args.eval_batch_size <= 0:

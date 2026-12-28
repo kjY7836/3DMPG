@@ -42,6 +42,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--device", type=str, default="cuda:0")
     parser.add_argument("--strict-load", action="store_true")
+    parser.add_argument("--expected-dropout", type=float, help="Check the training dropout saved in the checkpoint.")
     parser.add_argument("--max-steps", type=int, default=0, help="For quick debugging only")
     return parser.parse_args()
 
@@ -367,9 +368,14 @@ def _build_recycle_cfg_from_ckpt_args(ckpt_args: Dict) -> RecycleFineTuneConfig:
     return RecycleFineTuneConfig(**filtered_kwargs)
 
 
-def build_model_from_checkpoint(ckpt_path: str, device: torch.device, strict_load: bool) -> Tuple[ConformerRecycleFineTuner, Dict]:
+def build_model_from_checkpoint(
+    ckpt_path: str, device: torch.device, strict_load: bool, expected_dropout: float | None = None
+) -> Tuple[ConformerRecycleFineTuner, Dict]:
     raw = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     ckpt_args = raw.get("args", {}) if isinstance(raw, dict) else {}
+    saved_dropout = ckpt_args.get("dropout")
+    if expected_dropout is not None and (saved_dropout is None or float(saved_dropout) != expected_dropout):
+        raise ValueError(f"{ckpt_path}: training dropout is {saved_dropout!r}, expected {expected_dropout}.")
 
     train_model = normalize_train_model(ckpt_args.get("train_model", "unified"))
     hidden_dim = int(ckpt_args.get("hidden_dim", 512))
@@ -418,7 +424,9 @@ def build_model_from_checkpoint(ckpt_path: str, device: torch.device, strict_loa
 
 def run_inference(args: argparse.Namespace) -> None:
     device = choose_device(args.device)
-    model, _ = build_model_from_checkpoint(args.ckpt, device, strict_load=args.strict_load)
+    model, ckpt_args = build_model_from_checkpoint(
+        args.ckpt, device, strict_load=args.strict_load, expected_dropout=getattr(args, "expected_dropout", None)
+    )
     model.eval()
 
     dataset = TestLmdbPyGDataset(args.test_lmdb)
@@ -502,6 +510,7 @@ def run_inference(args: argparse.Namespace) -> None:
     meta = {
         "test_lmdb": args.test_lmdb,
         "checkpoint": args.ckpt,
+        "checkpoint_training_dropout": ckpt_args.get("dropout"),
         "train_model": getattr(model.backbone, "train_model", None) or getattr(model, "train_model", None),
         "r_cut": float(getattr(model.backbone, "r_cut", 6.0)),
         "max_num_neighbors": int(getattr(model.backbone, "max_num_neighbors", 32)),

@@ -1,3 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
 python prepare_pose_decoys_v2.py \
   --pl_root ../docking/data/r2020 \
   --pl_index ../docking/data/r2020/index/INDEX_general_PL.2020 \
@@ -19,5 +24,4 @@ python prepare_pose_decoys_v2.py \
   --mid_per_complex 8 \
   --far_per_complex 4 \
   --max_best_rmsd 6.0 \
-  --min_near_hard_decoys 1 \
-  "$@"
+  --min_near_hard_decoys 1

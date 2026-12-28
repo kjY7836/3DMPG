@@ -3,18 +3,20 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from typing import Any, Dict
 
 import torch
 from torch.utils.data import DataLoader
 
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+
 from affinityV2.data import build_native_datasets, suppress_rdkit_logs
 from affinityV2.evaluate_casf import load_affinity_model
 from affinityV2.pose_data import AffinityPoseGroupDataset, collate_affinity_pose_groups
 from affinityV2.train import evaluate_pose_groups
-
-
-_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def parse_args() -> argparse.Namespace:

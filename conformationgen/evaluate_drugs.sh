@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-mkdir -p infer/drugs logs
+mkdir -p infer/drugs
 
 python conf_gen_cal_metrics.py \
   --mode gen_data \
@@ -12,16 +12,16 @@ python conf_gen_cal_metrics.py \
   --nthreads 16
 
 python infer_conf_gen_model.py \
-  --device cuda:1 \
+  --device cuda:0 \
   --test-lmdb data/conformation_generation/drugs/test.lmdb \
-  --ckpt drugs_pos_recycle_rcut6_dropout0_lr3e-5/best.pt \
-  --output-pkl infer/drugs/drugs_pos_recycle_rcut6_dropout0_lr3e-5.out.pkl \
+  --ckpt runs/geom_drugs/best.pt \
+  --output-pkl infer/drugs/predictions.pkl \
   --batch-size 128 \
   --num-workers 4
 
 python conf_gen_cal_metrics.py \
   --mode cal_metrics \
-  --predict-file infer/drugs/drugs_pos_recycle_rcut6_dropout0_lr3e-5.out.pkl \
+  --predict-file infer/drugs/predictions.pkl \
   --reference-file data/conformation_generation/drugs/test_data_200.pkl \
   --threshold 1.25 \
   --nthreads 16

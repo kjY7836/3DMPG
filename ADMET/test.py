@@ -40,7 +40,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--batch-size", "--batch_size", type=int, default=64)
     parser.add_argument("--num-workers", "--num_workers", type=int, default=4)
-    parser.add_argument("--device", default="cuda:1" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--device", default="cuda:0" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--seed", "--train-seed", dest="seed", type=int, default=None, help="Override the training seed")
     parser.add_argument(
         "--split-seed", "--split_seed", type=int, default=None,
@@ -49,7 +49,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--no-tqdm", action="store_true", help="Disable the dynamic test progress bar")
     parser.add_argument(
         "--conformer-mode", "--conformer_mode",
-        choices=("first", "mean"), default="first",
+        choices=("first", "mean"), default=None,
         help="Use c0 only or mean predictions over all available conformers",
     )
 
@@ -75,6 +75,7 @@ def parse_args() -> argparse.Namespace:
         "--classification-threshold", "--classification_threshold", type=float, default=None,
         help="Override the validation-derived/fixed probability threshold saved in the checkpoint",
     )
+    parser.add_argument("--classification-average", choices=("probability", "logit"))
     parser.add_argument("--prediction-min", "--prediction_min", type=float, default=None)
     parser.add_argument("--prediction-max", "--prediction_max", type=float, default=None)
     parser.add_argument("--dropout", type=float, default=None)
@@ -113,7 +114,7 @@ def main() -> None:
     split_seed = int(
         args.split_seed
         if args.split_seed is not None
-        else saved.get("split_seed", seed)
+        else (seed if saved.get("split_seed") is None else saved["split_seed"])
     )
     seed_everything(seed)
 
@@ -135,13 +136,18 @@ def main() -> None:
     records = load_manifest_records(args.task, args.data_3d_root)
     val_fraction = float(_resolve(args.val_fraction, saved, "val_fraction", 0.1))
     train_records, val_records, test_records = scaffold_train_val_test_split(
-        records, val_fraction=val_fraction, seed=split_seed
+        records, val_fraction=val_fraction, seed=split_seed, cv_fold=saved.get("cv_fold")
     )
     evaluation_records = val_records if args.split == "val" else test_records
+    model.sigmoid_output = saved.get("regression_head") == "sigmoid"
+    if args.conformer_mode is None:
+        args.conformer_mode = saved.get(f"{args.split}_conformer_mode", "mean" if args.split == "test" else "first")
+    average = args.classification_average or saved.get("classification_average", "probability")
+    ensemble = args.conformer_mode == "mean"
     evaluation_set = ADMET3DDataset(
         evaluation_records,
         random_conformer=False,
-        all_conformers=args.split == "test" and args.conformer_mode == "mean",
+        all_conformers=ensemble,
         seed=seed,
     )
     loader_args = Namespace(seed=seed, num_workers=args.num_workers, device=args.device)
@@ -184,7 +190,8 @@ def main() -> None:
         target_std=target_std,
         description=f"{args.task} {args.split}",
         show_progress=not args.no_tqdm,
-        aggregate_conformers=args.split == "test" and args.conformer_mode == "mean",
+        aggregate_conformers=ensemble,
+        classification_average=average,
         classification_threshold=classification_threshold,
         prediction_min=prediction_min,
         prediction_max=prediction_max,
@@ -204,7 +211,8 @@ def main() -> None:
         "val_fraction": val_fraction,
         "split_seed": split_seed,
         "train_seed": seed,
-        "conformer_mode": args.conformer_mode if args.split == "test" else "first",
+        "conformer_mode": args.conformer_mode,
+        "classification_average": average if task_type == "classification" else None,
         "conformer_graphs": len(evaluation_set),
         "batch_size": args.batch_size,
         "classification_threshold": classification_threshold if task_type == "classification" else None,

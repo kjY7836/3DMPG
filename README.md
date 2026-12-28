@@ -134,9 +134,9 @@ Locally inputs are rebuilt from those sources with tracked code:
 | input | Reproduction entry point |
 |---|---|
 | PharmaBench 3D conformers | `python ADMET/smiles_to_3d.py --help` |
-| Leakage-controlled Affinity V2 identifiers | `python -m affinityV2.export_pose_split_codes --help` |
+| Leakage-controlled Affinity V2 identifiers | `python affinityV2/export_pose_split_codes --help` |
 | Split-matched Vina pose decoys | From `affinityV2`: `python prepare_pose_decoys_v2.py` |
-| Optional native-complex cache | `python -m affinityV2.prepare_native_cache --help` |
+| Optional native-complex cache | `python affinityV2/prepare_native_cache --help` |
 
 The affinity preparation scripts dock only the fixed PDBbind
 training/validation identifiers and exclude CASF codes. RT Docking reads the
@@ -176,8 +176,10 @@ before training.
 
 ## Reproducing the workflows
 
-Run each shell launcher from the directory containing it so that its visible
-relative paths match the corresponding Python command.
+Each Bash launcher switches to its own directory. Run it there with
+`bash script.sh` or copy its Python command into a terminal in that directory.
+Run the examples below from the repository root unless a section specifies a
+different directory. Dual-GPU pretraining uses PyTorch's distributed launcher.
 
 ### 1. Unified pretraining
 
@@ -194,8 +196,15 @@ For downstream transfer, use an encoder state whose architecture matches the
 downstream configuration: hidden dimension 512, six layers, eight attention
 heads, and 96 radial basis functions in the provided launchers. Record the
 source pretraining checkpoint and its Git commit with every downstream result.
+The ADMET, GEOM and affinity launchers read `epoch_3_encoder.pt` from the repository root. Docking reads `unified_encoder_init.pt` there.
 
 ### 2. ADMET fine-tuning
+
+Generate conformers with `ADMET/smiles_to_3d.py`. It adds explicit hydrogens
+and the SDF loader retains them. Each training invocation fits one property.
+Ames uses logit averaging, EMA and a ranking loss. PPB freezes the first two
+encoder blocks and uses a sigmoid head. The reported best epochs are outcomes
+of validation selection, not fixed stopping points.
 
 Inspect the single-task training interface:
 
@@ -204,12 +213,20 @@ python ADMET/train.py --help
 ```
 
 Select one property directly. Each property has a maintained default
-fine-tuning configuration in `ADMET/train.py`; explicit command-line arguments
+fine-tuning configuration in `ADMET/presets.py`; explicit command-line arguments
 override that preset:
 
 ```bash
 python ADMET/train.py --task ames
-python ADMET/train.py --task cyp_2c9 --lr 5e-5 --batch-size 16
+python ADMET/train.py --task cyp_2c9
+```
+
+For the explicit Ames configuration, run these commands from the repository root.
+The evaluation script loads the best checkpoint written by the training script.
+
+```bash
+bash ADMET/train.sh
+bash ADMET/test.sh
 ```
 
 Inspect checkpoint-only evaluation:
@@ -224,32 +241,36 @@ MAE, R², Pearson correlation, and Spearman correlation for regression tasks.
 
 ### 3. Conformer generation
 
-The maintained Drugs launcher fine-tunes a recycled coordinate generator:
+The GEOM launcher follows the supplementary text with dropout `0.25` for both datasets, linear decay from `2e-5` for QM9 and cosine decay from `3e-5` for Drugs. Archived checkpoints differ in QM9 learning rate (`3e-5`) and Drugs dropout (`0.0`).
 
 ```bash
-bash conformationgen/finetune_drugs_pos_rcut6_dropout0_lr3e-5.sh
+bash conformationgen/finetune_qm9.sh
+bash conformationgen/finetune_drugs.sh
 ```
 
-Run inference and calculate coverage/matching metrics:
+The lowest-validation-loss checkpoints are `conformationgen/runs/geom_qm9/best.pt`
+and `conformationgen/runs/geom_drugs/best.pt`.
+
+Evaluate the selected checkpoint using the paper RMSD thresholds of 0.50 Å for QM9 and 1.25 Å for Drugs.
 
 ```bash
-bash conformationgen/test_drugs_pos_rcut6_dropout0_lr3e-5.sh
+bash conformationgen/evaluate_qm9.sh
+bash conformationgen/evaluate_drugs.sh
 ```
-
 
 ### 4. Affinity prediction
 
-Generate split-matched Vina decoys:
+Run the following steps in `affinityV2`. Generate split-matched Vina decoys:
 
 ```bash
 cd affinityV2
-python prepare_pose_decoys_v2.py
+bash prepare_pose_decoys_v2.sh
 ```
 
-Train the affinity model with the default configuration:
+Train the affinity model with the launcher's explicit configuration:
 
 ```bash
-python train.py
+bash train_affinity_v2.sh
 ```
 
 Run the formal CASF-2016 scoring
@@ -269,6 +290,15 @@ Train the learned rigid-transform initializer on the time split:
 
 ```bash
 bash docking/train_pdbbind_timesplit_rt.sh
+```
+
+For the three-way docking evaluation, place the selected checkpoint at
+`docking/checkpoints/rt_initializer_best.pt` and the GNINA executable at
+`docking/test/gnina`. The launcher prepares the test complexes with Open Babel
+and Reduce, then runs evaluation with `obrms` on PATH.
+
+```bash
+bash docking/test/run_pdbbind_timesplit_rt_rdkit_all3.sh
 ```
 
 The RT initializer predicts one rigid transform from a ligand conformer and a

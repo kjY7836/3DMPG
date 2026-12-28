@@ -58,6 +58,7 @@ class ADMETFineTuner(nn.Module):
         use_gradient_checkpointing: bool = False,
     ) -> None:
         super().__init__()
+        self.sigmoid_output = False
         self.cutoff = float(cutoff)
         self.max_num_neighbors = int(max_num_neighbors)
         self.encoder = EMolGNet(
@@ -175,7 +176,8 @@ class ADMETFineTuner(nn.Module):
                 graph_repr = torch.cat([graph_repr, log_atom_count], dim=-1)
         else:
             raise RuntimeError(f"Unsupported pooling in forward: {self.pooling}")
-        return self.head(graph_repr).squeeze(-1)
+        output = self.head(graph_repr).squeeze(-1)
+        return output.sigmoid() if self.sigmoid_output else output
 
 
 def _extract_state_dict(payload: Any) -> dict[str, Tensor]:

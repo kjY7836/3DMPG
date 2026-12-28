@@ -100,6 +100,7 @@ def scaffold_train_val_test_split(
     *,
     val_fraction: float = 0.1,
     seed: int = 42,
+    cv_fold: int | None = None,
 ) -> tuple[list[MoleculeRecord], list[MoleculeRecord], list[MoleculeRecord]]:
     """Keep the supplied test split and optionally hold out whole train scaffolds for validation."""
     if not 0.0 <= val_fraction < 1.0:
@@ -110,7 +111,7 @@ def scaffold_train_val_test_split(
         raise ValueError("The supplied scaffold split contains no training molecules")
     if not test:
         raise ValueError("The supplied scaffold split contains no test molecules")
-    if val_fraction == 0.0:
+    if cv_fold is None and val_fraction == 0.0:
         return train_pool, [], test
 
     by_scaffold: dict[str, list[MoleculeRecord]] = {}
@@ -118,6 +119,18 @@ def scaffold_train_val_test_split(
         by_scaffold.setdefault(record.scaffold_id, []).append(record)
     groups = list(by_scaffold.values())
     random.Random(seed).shuffle(groups)
+    if cv_fold is not None:
+        if cv_fold not in range(5) or len(groups) < 5:
+            raise ValueError("Five-fold CV requires at least five scaffolds and fold 0..4")
+        sizes = [0] * 5
+        held_out = set()
+        for group in sorted(groups, key=len, reverse=True):
+            fold = min(range(5), key=sizes.__getitem__)
+            sizes[fold] += len(group)
+            if fold == cv_fold:
+                held_out.add(group[0].scaffold_id)
+        return ([r for r in train_pool if r.scaffold_id not in held_out],
+                [r for r in train_pool if r.scaffold_id in held_out], test)
     target = max(1, round(len(train_pool) * val_fraction))
     val_groups: list[list[MoleculeRecord]] = []
     count = 0

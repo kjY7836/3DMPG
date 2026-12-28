@@ -359,7 +359,7 @@ class MolGNet3DConformerPyGDataset(Dataset):
 
 
 def build_molgnet3d_train_dataset(
-    lmdb_path: str = "conformation_generation/qm9/train.lmdb",
+    lmdb_path: str = str(PROJECT_ROOT / "conformationgen/data/conformation_generation/qm9/train.lmdb"),
     seed: int = 42,
     topN: int = 10,
     beta: float = 1.0,

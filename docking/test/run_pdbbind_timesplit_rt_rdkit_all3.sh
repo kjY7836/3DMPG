@@ -6,10 +6,12 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 # Default to 128 SMINA CPU threads in total: 16 concurrent jobs x 8 threads/job.
 # A zero SMINA timeout is interpreted by test_rt_initializer.py as no timeout.
 
-bash prepare_equibind_official_test.sh
+python prepare_equibind_official_test.py \
+  --source ../data/r2020 \
+  --split ../data_splits/timesplit_test.txt \
+  --output compare/data/PDBBind
 
-CUDA_VISIBLE_DEVICES=0 python \
-  test_rt_initializer.py \
+CUDA_VISIBLE_DEVICES=0 python test_rt_initializer.py \
   --data_root compare/data/PDBBind \
   --pdbbind_timesplit_file ../data_splits/timesplit_test.txt \
   --checkpoint ../checkpoints/rt_initializer_best.pt \

@@ -1,3 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
 python train.py \
   --pl_root ../docking/data/r2020 \
   --pl_index ../docking/data/r2020/index/INDEX_general_PL.2020 \
@@ -62,5 +67,4 @@ python train.py \
   --affinity_tail_weight_threshold 0.75 \
   --amp \
   --precision bf16 \
-  --device cuda:1 \
-  "$@"
+  --device cuda:1
