@@ -12,9 +12,9 @@ from torch.utils.data import Dataset
 from torch_geometric.data import Batch, Data
 
 try:
-    from .modeling import RESIDUE_TYPE_TO_INDEX
+    from .model import RESIDUE_TYPE_TO_INDEX
 except ImportError:
-    from docking.modeling import RESIDUE_TYPE_TO_INDEX
+    from docking.model import RESIDUE_TYPE_TO_INDEX
 
 
 ATOM_TYPE = {

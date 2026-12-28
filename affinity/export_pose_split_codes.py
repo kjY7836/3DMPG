@@ -10,7 +10,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-from affinityV2.data import build_native_datasets, suppress_rdkit_logs
+from affinity.data import build_native_datasets, suppress_rdkit_logs
 
 
 def _write_codes(path: str, codes: List[str]) -> None:

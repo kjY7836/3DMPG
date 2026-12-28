@@ -11,7 +11,7 @@ if _ROOT not in sys.path:
 
 import torch
 
-from affinityV2.data import (
+from affinity.data import (
     build_native_datasets,
     suppress_rdkit_logs,
     target_mean_std,

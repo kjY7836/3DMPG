@@ -12,7 +12,7 @@ ROOT = str(Path(__file__).resolve().parents[2])
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from ADMET.train import (
+from admet.train import (
     ADMETFineTuner,
     configure_encoder_trainability,
     make_scheduler,

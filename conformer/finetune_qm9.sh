@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-python train_conf_gen_model.py \
+python train.py \
   --device cuda:0 \
   --train-lmdb data/conformation_generation/qm9/train.lmdb \
   --valid-lmdb data/conformation_generation/qm9/valid.lmdb \

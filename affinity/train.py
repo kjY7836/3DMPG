@@ -19,7 +19,7 @@ from torch.amp import GradScaler, autocast
 from torch.utils.data import DataLoader, Subset, WeightedRandomSampler
 from tqdm.auto import tqdm
 
-from affinityV2.data import (
+from affinity.data import (
     AFFINITY_TYPE_TO_ID,
     build_native_datasets,
     collate_native_affinity_batch,
@@ -29,8 +29,8 @@ from affinityV2.data import (
     suppress_rdkit_logs,
     target_mean_std,
 )
-from affinityV2.metrics import affinity_regression_metrics, pose_ranking_metrics
-from affinityV2.model import (
+from affinity.metrics import affinity_regression_metrics, pose_ranking_metrics
+from affinity.model import (
     AffinityScorerModel,
     SemanticEncoder,
     conditional_pose_contrastive_loss,
@@ -38,7 +38,7 @@ from affinityV2.model import (
     normalized_affinity_loss,
     set_requires_grad,
 )
-from affinityV2.pose_data import AffinityPoseGroupDataset, collate_affinity_pose_groups
+from affinity.pose_data import AffinityPoseGroupDataset, collate_affinity_pose_groups
 
 
 def seed_all(seed: int) -> None:

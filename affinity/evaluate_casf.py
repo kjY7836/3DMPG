@@ -18,9 +18,9 @@ from torch.amp import autocast
 from torch.utils.data import DataLoader, Dataset
 from torch_geometric.data import Batch, Data
 
-from affinityV2.data import load_ligand_native_graph, load_pocket_heavy_atom_graph, suppress_rdkit_logs
-from affinityV2.metrics import affinity_regression_metrics
-from affinityV2.model import AffinityScorerModel
+from affinity.data import load_ligand_native_graph, load_pocket_heavy_atom_graph, suppress_rdkit_logs
+from affinity.metrics import affinity_regression_metrics
+from affinity.model import AffinityScorerModel
 
 
 @dataclass(frozen=True)

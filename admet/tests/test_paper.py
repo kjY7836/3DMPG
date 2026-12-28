@@ -11,9 +11,9 @@ ROOT = str(Path(__file__).resolve().parents[2])
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from ADMET.smiles_to_3d import generate_conformers
-from ADMET import run_all_tasks
-from ADMET.train import ADMET3DDataset, TASKS, parse_args
+from admet.smiles_to_3d import generate_conformers
+from admet import run_all_tasks
+from admet.train import ADMET3DDataset, TASKS, parse_args
 
 
 class PaperSettingsTest(unittest.TestCase):

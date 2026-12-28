@@ -31,7 +31,7 @@ if str(POINTCLOUD_ROOT) not in sys.path:
     sys.path.insert(0, str(POINTCLOUD_ROOT))
 
 from docking.losses import make_oracle_rt
-from docking.modeling import RTInitializerConfig, RTInitializerModel
+from docking.model import RTInitializerConfig, RTInitializerModel
 from docking.pdbbind_dataset import ATOM_TYPE, PdbbindPLRTDataset, _parse_protein_pdb, collate_rt_samples
 
 

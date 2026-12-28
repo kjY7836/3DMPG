@@ -13,10 +13,10 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-from affinityV2.data import build_native_datasets, suppress_rdkit_logs
-from affinityV2.evaluate_casf import load_affinity_model
-from affinityV2.pose_data import AffinityPoseGroupDataset, collate_affinity_pose_groups
-from affinityV2.train import evaluate_pose_groups
+from affinity.data import build_native_datasets, suppress_rdkit_logs
+from affinity.evaluate_casf import load_affinity_model
+from affinity.pose_data import AffinityPoseGroupDataset, collate_affinity_pose_groups
+from affinity.train import evaluate_pose_groups
 
 
 def parse_args() -> argparse.Namespace:

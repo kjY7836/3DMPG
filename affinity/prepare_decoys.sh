@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-python prepare_pose_decoys_v2.py \
+python prepare_decoys.py \
   --pl_root ../docking/data/r2020 \
   --pl_index ../docking/data/r2020/index/INDEX_general_PL.2020 \
   --casf_root ../docking/data/CASF-2016 \

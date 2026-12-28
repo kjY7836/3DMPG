@@ -11,7 +11,7 @@ from torch import Tensor
 from torch.utils.data import Dataset
 from torch_geometric.data import Batch, Data
 
-from affinityV2.data import NativePdbbindAffinityDataset
+from affinity.data import NativePdbbindAffinityDataset
 from data.lmdb_dataset import LMDBDataset
 from utils.molecular_utils import ATOM_TYPE_DICT
 

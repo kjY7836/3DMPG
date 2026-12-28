@@ -10,7 +10,7 @@ from torch_geometric.data import Batch
 from torch_geometric.nn import radius_graph
 from torch_scatter import scatter_max, scatter_mean, scatter_softmax, scatter_sum
 
-from affinityV2.data import NUM_RESIDUE_TYPES, clamp_atom_types
+from affinity.data import NUM_RESIDUE_TYPES, clamp_atom_types
 from models.molgnet3d import EMolGNet, rbf_encode_dist
 from utils.molecular_utils import NUM_ATOM_TYPES, NUM_BOND_TYPES
 

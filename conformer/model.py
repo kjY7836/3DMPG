@@ -27,7 +27,7 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
-from dataset_train import build_molgnet3d_train_dataset
+from dataset import build_molgnet3d_train_dataset
 
 from models.unified_model import UnifiedPretrainingModel
 

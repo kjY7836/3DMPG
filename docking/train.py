@@ -27,7 +27,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from docking.losses import make_oracle_local_rt, make_oracle_rt, rt_initializer_loss
-from docking.modeling import DEFAULT_INIT_WEIGHTS, RTInitializerConfig, RTInitializerModel
+from docking.model import DEFAULT_INIT_WEIGHTS, RTInitializerConfig, RTInitializerModel
 from docking.pdbbind_dataset import PdbbindPLRTDataset, collate_rt_samples
 from docking.geometry import apply_rt, per_graph_rmsd
 

@@ -5,13 +5,13 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
 mkdir -p infer/drugs
 
-python conf_gen_cal_metrics.py \
+python evaluate.py \
   --mode gen_data \
   --reference-file data/conformation_generation/drugs/test_data_200.pkl \
   --output-dir data/conformation_generation/drugs \
   --nthreads 16
 
-python infer_conf_gen_model.py \
+python inference.py \
   --device cuda:0 \
   --test-lmdb data/conformation_generation/drugs/test.lmdb \
   --ckpt runs/geom_drugs/best.pt \
@@ -19,7 +19,7 @@ python infer_conf_gen_model.py \
   --batch-size 128 \
   --num-workers 4
 
-python conf_gen_cal_metrics.py \
+python evaluate.py \
   --mode cal_metrics \
   --predict-file infer/drugs/predictions.pkl \
   --reference-file data/conformation_generation/drugs/test_data_200.pkl \

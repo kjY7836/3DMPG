@@ -24,8 +24,8 @@ for path in (MODULE_DIR, PROJECT_ROOT):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from conf_gen_model import ConformerRecycleFineTuner, RecycleFineTuneConfig, train_step
-from dataset_train import build_molgnet3d_train_dataset
+from model import ConformerRecycleFineTuner, RecycleFineTuneConfig, train_step
+from dataset import build_molgnet3d_train_dataset
 from model_factory import MODEL_CHOICES, build_conformer_backbone, normalize_train_model
 
 
