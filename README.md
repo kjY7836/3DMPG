@@ -39,14 +39,13 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-For Vina decoy generation and docking evaluation, see the
-[external tools and environment checks](REPRODUCING.md#environment-checks).
+Install AutoDock Vina and MGLTools separately for affinity decoy generation.
+Docking evaluation requires GNINA, Open Babel (`obabel`, `obrms`) and Reduce.
 
 ## Datasets
 
 Download the data separately. This repository excludes datasets, split files
-and checkpoints. See [data preparation](REPRODUCING.md#data-preparation)
-for input formats and preprocessing scripts.
+and checkpoints. Follow the dataset licenses for both source and derived data.
 
 | Workflow | Dataset and role | Source |
 |---|---|---|
@@ -61,8 +60,8 @@ for input formats and preprocessing scripts.
 
 Run all commands from the repository root. Place `train.lmdb` and `valid.lmdb`
 in `../pretraining_dataset/ligands/` or set `--train_lmdb` and `--valid_lmdb`
-in [pretrain.sh](pretrain.sh). Each [LMDB record](REPRODUCING.md#pretraining)
-must contain atom types and conformer coordinates.
+in [pretrain.sh](pretrain.sh). Each LMDB record needs an `atoms` sequence and
+a `coordinates` list with one N × 3 array per conformer, where N is the atom count.
 
 ```bash
 bash pretrain.sh
@@ -81,7 +80,8 @@ the launcher paths. Docking expects `unified_encoder_init.pt` in the root.
 ### ADMET
 
 Generate PharmaBench conformers with [smiles_to_3d.py](admet/smiles_to_3d.py),
-then train and evaluate the Ames classifier.
+then train and evaluate the Ames classifier. Keep the supplied test set fixed
+and select validation scaffolds from the training set.
 
 ```bash
 bash admet/train.sh
@@ -95,8 +95,11 @@ such as `python admet/train.py --task cyp_2c9`.
 
 Place the GEOM splits under `conformer/data/conformation_generation/`
 in the `qm9/` and `drugs/` subdirectories. Each evaluation uses the checkpoint
-with the lowest validation loss. See [GEOM settings](REPRODUCING.md#conformer-generation)
-for differences between the launchers and archived checkpoints.
+with the lowest validation loss.
+
+**Archived checkpoints.** The QM9 run used a learning rate of `3e-5` and
+the Drugs run disabled dropout. To reproduce those runs, adjust the
+corresponding settings in the fine-tuning scripts below.
 
 ```bash
 bash conformer/finetune_qm9.sh
@@ -107,8 +110,10 @@ bash conformer/evaluate_drugs.sh
 
 ### Binding affinity
 
-Generate Vina decoys for the [PDBbind training and validation splits](REPRODUCING.md#affinity-prediction).
-Reserve CASF-2016 for evaluation after model selection.
+Place PDBbind in `docking/data/r2020/` and CASF-2016 in
+`docking/data/CASF-2016/`. Exclude CASF complexes from training and validation
+by PDB code. Generate decoys using the same split as training. After model
+selection, check the checkpoint path in [evaluate_casf.sh](affinity/evaluate_casf.sh).
 
 ```bash
 bash affinity/prepare_decoys.sh
@@ -118,8 +123,10 @@ bash affinity/evaluate_casf.sh
 
 ### Docking
 
-Train the rigid-transform initializer on the EquiBind time split.
-Before evaluation, [configure the checkpoint and GNINA paths](REPRODUCING.md#docking).
+Use PDBbind under `docking/data/r2020/` and place the EquiBind time split
+files in `docking/data_splits/`. After training, copy the selected checkpoint
+to `docking/checkpoints/rt_initializer_best.pt` and place the GNINA executable
+at `docking/evaluation/gnina`, or update [evaluate.sh](docking/evaluation/evaluate.sh).
 
 ```bash
 bash docking/train.sh

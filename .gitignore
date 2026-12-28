@@ -22,7 +22,6 @@
 !/admet/train.sh
 !/admet/evaluate.sh
 !/README.md
-!/REPRODUCING.md
 !/affinity/__init__.py
 !/affinity/build_pdbbind_vina_train_valid_lmdb.py
 !/affinity/data.py
