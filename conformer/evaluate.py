@@ -556,14 +556,14 @@ if __name__ == "__main__":
 # filter-invalid-mode 默认 quality：按几何质量过滤（坐标形状/NaN/Inf/缺失构象），不再按是否有化学键过滤。可选 "none"（不过滤）。
 不需要更改dropout 或 pos_recycle
 qm9
-python conf_gen_cal_metrics.py \
+python evaluate.py \
   --mode cal_metrics \
   --predict-file ./infer/qm9/qm9_pos_no_recycle_rcut6_cos_4e-5.out.pkl \
   --reference-file ./conformation_generation/qm9/test_data_200.pkl \
   --threshold 0.5
 
 drugs
-python conf_gen_cal_metrics.py \
+python evaluate.py \
   --mode cal_metrics \
   --predict-file ./infer/drugs/drugs_pos_recycle_rcut6_4e-5.out.pkl \
   --reference-file ./conformation_generation/drugs/test_data_200.pkl \

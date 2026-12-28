@@ -343,7 +343,7 @@ def _build_recycle_cfg(args: argparse.Namespace) -> RecycleFineTuneConfig:
     if "distance_loss_mode" not in cfg_fields and args.distance_loss_mode != "upper":
         raise ValueError(
             "当前导入的 RecycleFineTuneConfig 不支持 distance_loss_mode，"
-            "请改为 --distance-loss-mode upper 或更新 conf_gen_model.py。"
+            "请改为 --distance-loss-mode upper 或更新 model.py。"
         )
 
     unknown = [k for k in cfg_kwargs if k not in cfg_fields]
@@ -584,10 +584,10 @@ if __name__ == "__main__":
 
 """
 如果不传--ckpt 参数，模型将从随机初始化开始训练。
-改动pos_recycle开关后,需要同步调整conf_gen_model中开关
+改动pos_recycle开关后,需要同步调整model中开关
 --lr-decay-type默认是线性
 qm9
-python train_conf_gen_model.py \
+python train.py \
   --device cuda:1 \
   --train-lmdb ./conformation_generation/qm9/train.lmdb \
   --valid-lmdb ./conformation_generation/qm9/valid.lmdb \
@@ -595,7 +595,7 @@ python train_conf_gen_model.py \
   --epochs 50\
   --ckpt ./weight/
 
-nohup python train_conf_gen_model.py \
+nohup python train.py \
   --device cuda:1 \
   --train-lmdb ./conformation_generation/qm9/train.lmdb \
   --valid-lmdb ./conformation_generation/qm9/valid.lmdb \
@@ -604,7 +604,7 @@ nohup python train_conf_gen_model.py \
   --ckpt ./weight/unified_init.pt > ./logs/qm9_pos_recycle_rcut6.log 2>&1 &  
 
 drugs
-python train_conf_gen_model.py \
+python train.py \
   --device cuda:0 \
   --train-lmdb ./conformation_generation/drugs/train.lmdb \
   --valid-lmdb ./conformation_generation/drugs/valid.lmdb \

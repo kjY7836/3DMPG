@@ -29,7 +29,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--task", "--dataset", default="ames", choices=list(TASKS))
     parser.add_argument(
         "--checkpoint", type=Path, default=None,
-        help="Fine-tuned best.pt; default: ADMET/outputs/<task>/best.pt",
+        help="Fine-tuned best.pt; default: admet/outputs/<task>/best.pt",
     )
     parser.add_argument("--data-3d-root", type=Path, default=MODULE_DIR / "3Ddata")
     parser.add_argument("--output", type=Path, default=None, help="Prediction CSV output path")

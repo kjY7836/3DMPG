@@ -1,6 +1,6 @@
 """Conformer generation fine-tuning framework with switchable recycle strategy.
 
-This module is designed for `dataset_train.py` outputs and `UnifiedPretrainingModel` backbone.
+This module is designed for `dataset.py` outputs and `UnifiedPretrainingModel` backbone.
 It implements:
 - configurable recycle forward policy
 - optional position recycle stabilization
@@ -547,11 +547,11 @@ pos_recycle: bool = True --- IGNORE --- 是之前测试时的一个设置，后�
 若打开开关需要改变代码中所有pos_recycle为True,可ctrl + h进行搜索来替换
 
 直接跑（在本文件所在目录）
-python conf_gen_model.py
+python model.py
 
 后台运行
 mkdir -p logs
-nohup python conf_gen_model.py > logs/conf_gen_model_$(date +%Y%m%d_%H%M%S).log 2>&1 &
+nohup python model.py > logs/conf_gen_model_$(date +%Y%m%d_%H%M%S).log 2>&1 &
 echo $!
 
 """

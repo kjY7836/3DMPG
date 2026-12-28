@@ -14,30 +14,18 @@ molecules. Only the affinity and docking tasks use protein–ligand supervision.
 
 ## Framework
 
-EMolGNet builds a radius graph from the atomic coordinates. Each layer updates
-atom features, pair representations and coordinates. Three objectives train
-the same encoder.
+EMolGNet builds a radius graph from atomic coordinates and updates atom
+features, pair representations and coordinates at each layer.
 
 1. **Masked recovery** reconstructs masked atom types, clean coordinates and
-   pairwise distances from a perturbed molecule.
-2. **Fragment scoring** predicts whether two fragments came from the
-   same molecule.
-3. **Pose refinement** restores a displaced fragment using predicted keypoints
-   and a differentiable Kabsch transform.
+   pairwise distances.
+2. **Fragment scoring** predicts whether two fragments came from the same molecule.
+3. **Pose refinement** uses predicted keypoints and a differentiable Kabsch
+   transform to restore a displaced fragment's pose.
 
-```mermaid
-flowchart LR
-    D["Molecular LMDB<br/>atoms + conformers"] --> G["Dynamic radius graph"]
-    G --> E["Shared E(3)-equivariant<br/>EMolGNet encoder"]
-    E --> M["Mask recovery"]
-    E --> S["Fragment scoring"]
-    E --> R["Pose refinement"]
-    E --> C["Transferable encoder checkpoint"]
-    C --> A["ADMET"]
-    C --> F["Conformer generation"]
-    C --> B["Binding affinity"]
-    C --> K["Docking"]
-```
+The default [pretraining schedule](pretrain.sh) introduces these objectives
+one at a time in the order shown. In the fourth stage, the encoder continues
+training on all three objectives with a lower weight on pose refinement.
 
 ## Installation
 

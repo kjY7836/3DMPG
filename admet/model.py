@@ -198,7 +198,7 @@ def load_pretrained_encoder(
 ) -> dict[str, Any]:
     """Load direct EMolGNet weights or encoder-prefixed unified-model weights."""
     path = Path(checkpoint).expanduser()
-    # Commands are often launched from ADMET/. If an explicitly supplied relative
+    # Commands are often launched from admet/. If an explicitly supplied relative
     # path is not found there, also resolve it against the pointcloud project root.
     if not path.is_absolute() and not path.is_file():
         project_candidate = Path(__file__).resolve().parent.parent / path

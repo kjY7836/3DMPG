@@ -354,7 +354,7 @@ def write_prediction_files(rows: List[Dict[str, Any]], out_prefix: str) -> Dict[
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Evaluate AffinityScorerModel V2 on CASF-2016 scoring power.")
-    p.add_argument("--checkpoint", type=str, required=True, help="Trained affinity checkpoint from affinityV2.train.")
+    p.add_argument("--checkpoint", type=str, required=True, help="Trained affinity checkpoint from affinity.train.")
     p.add_argument("--casf_root", type=str, default=os.path.join(_ROOT, "docking", "data", "CASF-2016"))
     p.add_argument("--core_set", type=str, default=None, help="Optional path to CoreSet.dat or a CASF subset dat file.")
     p.add_argument("--out_prefix", type=str, default=os.path.join(_ROOT, "checkpoints", "affinity_v2_casf"))

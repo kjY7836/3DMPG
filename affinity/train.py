@@ -83,7 +83,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         "--save_path",
         type=str,
         default=package_path("checkpoint", "affinity_v2_r2020_semantic.pt"),
-        help="Best affinity checkpoint path (default: affinityV2/checkpoint/).",
+        help="Best affinity checkpoint path (default: affinity/checkpoint/).",
     )
     p.add_argument("--stage2_pair_save_path", type=str, default="")
     p.add_argument("--epoch_csv", type=str, default="")
@@ -993,7 +993,7 @@ def build_pose_loaders(
         raise ValueError(
             "Stage-2B pose split leakage detected: "
             + "; ".join(details)
-            + ". Regenerate LMDBs from affinityV2.export_pose_split_codes. "
+            + ". Regenerate LMDBs from affinity.export_pose_split_codes. "
             + "Use --allow_pose_split_overlap only for synthetic/debug smoke tests."
         )
     if pose_train.n_rankable < 1:

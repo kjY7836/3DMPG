@@ -1,8 +1,8 @@
 """Inference script for ConformerRecycleFineTuner.
 
-This script loads a trained checkpoint from empg/train_conf_gen_model.py,
+This script loads a trained checkpoint from conformer/train.py,
 runs inference on test.lmdb, and exports UniMol-compatible out.pkl records
-for unimol/utils/conf_gen_cal_metrics.py.
+for conformer/evaluate.py.
 """
 
 from __future__ import annotations
@@ -553,14 +553,14 @@ if __name__ == "__main__":
 """
 # 若开启了pos_recycle,ctrl+h搜索开关并打开
 qm9
-python infer_conf_gen_model.py \
+python inference.py \
     --test-lmdb ./conformation_generation/qm9/test.lmdb \
     --ckpt ./qm9_pos_no_recycle_rcut6_cos_4e-5/best.pt \
     --output-pkl ./infer/qm9/qm9_pos_no_recycle_rcut6_cos_4e-5.out.pkl \
     --batch-size 128
 
 drugs
-python infer_conf_gen_model.py \
+python inference.py \
     --test-lmdb ./conformation_generation/drugs/test.lmdb \
     --ckpt ./drugs_pos_recycle_rcut6_4e-5/best.pt \
     --output-pkl ./infer/drugs/drugs_pos_recycle_rcut6_4e-5.out.pkl \
