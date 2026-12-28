@@ -13,7 +13,7 @@ from torch_geometric.nn import global_mean_pool, radius_graph
 from torch_geometric.data import Data, Batch
 from torch_geometric.typing import WITH_TORCH_CLUSTER
 from torch_geometric.utils import scatter, to_dense_batch
-from models.molgnet3d import EMolGNet
+from models.molgnet3d import MPG3D
 from utils.molecular_utils import NUM_ATOM_TYPES, ATOM_TYPE_DICT
 
 
@@ -527,7 +527,7 @@ class UnifiedPretrainingModel(nn.Module):
     Input: PyG Batch with x (atom types), pos (coordinates), batch
     Forward applies the specified strategy and returns loss + outputs.
     
-    EMolGNet 默认与 ``molgnet3d.EMolGNet`` 对齐：hidden_dim=512, num_layers=6, heads=8,
+    3DMPG 默认与 ``molgnet3d.MPG3D`` 对齐：hidden_dim=512, num_layers=6, heads=8,
     r_cut=6（半径图截断且作为 RBF 上界 rbf_stop）, rbf_kernels=96, rbf_start=0, rbf_std_width=1.5。
     """
     
@@ -612,8 +612,8 @@ class UnifiedPretrainingModel(nn.Module):
         self.num_atom_types = num_atom_types
         self.mask_token_idx = ATOM_TYPE_DICT.get('MASK', NUM_ATOM_TYPES)
         
-        # Shared EMolGNet encoder
-        self.encoder = EMolGNet(
+        # Shared 3DMPG encoder
+        self.encoder = MPG3D(
             num_node_types=num_atom_types,
             num_edge_types=None,
             hidden_dim=hidden_dim,
@@ -1219,7 +1219,7 @@ class UnifiedPretrainingModel(nn.Module):
         )
     
     def _encode(self, x, pos, batch, return_pair: bool = False):
-        """Encode with EMolGNet. Optionally return radius edges and final pair state e_ij."""
+        """Encode with 3DMPG. Optionally return radius edges and final pair state e_ij."""
         edge_index = self._build_radius_graph(pos, batch)
         if return_pair:
             h, pos_out, e_ij = self.encoder(

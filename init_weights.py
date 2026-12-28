@@ -1,10 +1,10 @@
 """Save initialized encoder weights from the current UnifiedPretrainingModel.
 
-Mirrors the EMolGNet hyper-parameters used by models/unified_model.py and writes
+Mirrors the 3DMPG hyper-parameters used by models/unified_model.py and writes
 an encoder-only checkpoint with encoder.* keys by default. This default can be
 loaded by affinity / docking and is also recognized by the conformation
 generation fine-tuner, which maps encoder.* to backbone.encoder.*. Use
---no-keep-prefix only when a bare EMolGNet encoder state_dict is required.
+--no-keep-prefix only when a bare 3DMPG encoder state_dict is required.
 """
 
 import argparse
@@ -29,7 +29,7 @@ def parse_args():
         default=True,
         help=(
             "Keep keys as encoder.* so downstream loaders can recognize the checkpoint. "
-            "Use --no-keep-prefix to save model.encoder.state_dict() with bare EMolGNet keys."
+            "Use --no-keep-prefix to save model.encoder.state_dict() with bare 3DMPG keys."
         ),
     )
     parser.add_argument("--hidden-dim", "--hidden_dim", dest="hidden_dim", type=int, default=512)

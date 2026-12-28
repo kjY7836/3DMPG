@@ -11,7 +11,7 @@ from torch_geometric.data import Batch
 from torch_geometric.nn import radius_graph
 from torch_scatter import scatter_softmax, scatter_sum
 
-from models.molgnet3d import EMolGNet
+from models.molgnet3d import MPG3D
 
 try:
     from .geometry import (
@@ -240,12 +240,12 @@ class ZeroGatedFeatureCrossAttention(nn.Module):
 
 
 class InterleavedEncoder(nn.Module):
-    """Six blocks of intra EMolGNet layer followed by zero-gated cross-attention."""
+    """Six blocks of intra 3DMPG layer followed by zero-gated cross-attention."""
 
     def __init__(self, cfg: RTInitializerConfig) -> None:
         super().__init__()
         self.cfg = cfg
-        self.lig_encoder = EMolGNet(
+        self.lig_encoder = MPG3D(
             num_node_types=cfg.num_atom_types,
             hidden_dim=cfg.hidden_dim,
             num_layers=cfg.num_layers,
@@ -258,7 +258,7 @@ class InterleavedEncoder(nn.Module):
             dropout=cfg.dropout,
             use_gradient_checkpointing=cfg.use_gradient_checkpointing,
         )
-        self.pocket_encoder = EMolGNet(
+        self.pocket_encoder = MPG3D(
             num_node_types=cfg.num_residue_types,
             hidden_dim=cfg.hidden_dim,
             num_layers=cfg.num_layers,

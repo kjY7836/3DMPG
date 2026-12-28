@@ -64,7 +64,7 @@ def extract_state_dict(raw_ckpt: object) -> Dict[str, torch.Tensor]:
 
 
 def adapt_checkpoint_keys(state_dict: Dict[str, torch.Tensor]) -> Dict[str, torch.Tensor]:
-    emolgnet_root_keys = {"node_embedding", "edge_embedding", "layers", "output_proj"}
+    mpg3d_root_keys = {"node_embedding", "edge_embedding", "layers", "output_proj"}
     adapted: Dict[str, torch.Tensor] = {}
     for key, value in state_dict.items():
         name = key
@@ -74,7 +74,7 @@ def adapt_checkpoint_keys(state_dict: Dict[str, torch.Tensor]) -> Dict[str, torc
             name = "backbone.encoder." + name[len("encoder.") :]
         elif name.startswith("backbone."):
             parts = name.split(".")
-            if len(parts) > 1 and parts[1] in emolgnet_root_keys:
+            if len(parts) > 1 and parts[1] in mpg3d_root_keys:
                 name = "backbone.encoder." + name[len("backbone.") :]
         adapted[name] = value
     return adapted

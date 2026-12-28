@@ -1,2 +1,2 @@
-"""3D ADMET property fine-tuning with the project EMolGNet encoder."""
+"""3D ADMET property fine-tuning with the project 3DMPG encoder."""
 

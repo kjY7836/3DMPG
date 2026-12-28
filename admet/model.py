@@ -8,7 +8,7 @@ from torch import Tensor, nn
 from torch_geometric.nn import Set2Set, global_add_pool, global_max_pool, global_mean_pool, radius_graph
 from torch_geometric.utils import softmax
 
-from models.molgnet3d import EMolGNet
+from models.molgnet3d import MPG3D
 from utils.molecular_utils import NUM_ATOM_TYPES
 
 
@@ -40,7 +40,7 @@ def _naive_radius_graph(
 
 
 class ADMETFineTuner(nn.Module):
-    """Project EMolGNet encoder followed by configurable graph pooling and a property head."""
+    """Project 3DMPG encoder followed by configurable graph pooling and a property head."""
 
     def __init__(
         self,
@@ -61,7 +61,7 @@ class ADMETFineTuner(nn.Module):
         self.sigmoid_output = False
         self.cutoff = float(cutoff)
         self.max_num_neighbors = int(max_num_neighbors)
-        self.encoder = EMolGNet(
+        self.encoder = MPG3D(
             num_node_types=NUM_ATOM_TYPES,
             num_edge_types=None,
             hidden_dim=hidden_dim,
@@ -191,12 +191,12 @@ def _extract_state_dict(payload: Any) -> dict[str, Tensor]:
 
 
 def load_pretrained_encoder(
-    encoder: EMolGNet,
+    encoder: MPG3D,
     checkpoint: str | Path,
     *,
     allow_partial: bool = False,
 ) -> dict[str, Any]:
-    """Load direct EMolGNet weights or encoder-prefixed unified-model weights."""
+    """Load direct 3DMPG weights or encoder-prefixed unified-model weights."""
     path = Path(checkpoint).expanduser()
     # Commands are often launched from admet/. If an explicitly supplied relative
     # path is not found there, also resolve it against the pointcloud project root.
@@ -224,7 +224,7 @@ def load_pretrained_encoder(
         if key.split(".", 1)[0] in encoder_roots:
             adapted[key] = value
     if not adapted:
-        raise ValueError(f"No EMolGNet encoder parameters found in {path}")
+        raise ValueError(f"No 3DMPG encoder parameters found in {path}")
 
     expected = encoder.state_dict()
     shape_mismatch = {

@@ -52,8 +52,8 @@ def rbf_encode_dist(
     return rbf
 
 
-def _emolgnet_ckpt_hp(
-    layer: "EMolGNetLayer",
+def _mpg3d_ckpt_hp(
+    layer: "MPG3DLayer",
     edge_index: Tensor,
     node_types: Tensor,
     h: Tensor,
@@ -63,8 +63,8 @@ def _emolgnet_ckpt_hp(
     return layer(h, pos, edge_index, None, None, node_types=node_types)
 
 
-def _emolgnet_ckpt_hpea(
-    layer: "EMolGNetLayer",
+def _mpg3d_ckpt_hpea(
+    layer: "MPG3DLayer",
     edge_index: Tensor,
     node_types: Tensor,
     h: Tensor,
@@ -75,8 +75,8 @@ def _emolgnet_ckpt_hpea(
     return layer(h, pos, edge_index, edge_attr_emb, None, node_types=node_types)
 
 
-def _emolgnet_ckpt_hpe(
-    layer: "EMolGNetLayer",
+def _mpg3d_ckpt_hpe(
+    layer: "MPG3DLayer",
     edge_index: Tensor,
     node_types: Tensor,
     h: Tensor,
@@ -87,8 +87,8 @@ def _emolgnet_ckpt_hpe(
     return layer(h, pos, edge_index, None, e_ij, node_types=node_types)
 
 
-def _emolgnet_ckpt_hpeea(
-    layer: "EMolGNetLayer",
+def _mpg3d_ckpt_hpeea(
+    layer: "MPG3DLayer",
     edge_index: Tensor,
     node_types: Tensor,
     h: Tensor,
@@ -103,7 +103,7 @@ def _emolgnet_ckpt_hpeea(
 
 
 
-class EMolGNetLayer(MessagePassing):
+class MPG3DLayer(MessagePassing):
     """
     Pair-enhanced EGNN Layer: 跨层持续的 pair state + 几何门控 attention.
     
@@ -422,12 +422,12 @@ class EMolGNetLayer(MessagePassing):
                 f'update_coords={self.update_coords})')
 
 
-class EMolGNet(nn.Module):
+class MPG3D(nn.Module):
     """
-    EMolGNet Model: Multi-layer Equivariant MolGNet-EGNN Network
+    3DMPG Model: Multi-layer Equivariant MolGNet-EGNN Network
     
     Combines topological semantics (MolGNet) with 3D equivariant geometry (EGNN).
-    Similar structure to EGNN but uses EMolGNetLayer instead of EGNNLayer.
+    Similar structure to EGNN but uses MPG3DLayer instead of EGNNLayer.
     
     Notation:
         输入 x: 原子类型索引 [N]；pos: 坐标 [N, 3]；内部 h 为嵌入后节点特征 [N, hidden_dim]
@@ -455,7 +455,7 @@ class EMolGNet(nn.Module):
             node_dim: Node feature dimension (after embedding)
             edge_dim: Edge feature dimension (after embedding)
             hidden_dim: Hidden layer dimension
-            num_layers: Number of EMolGNet layers
+            num_layers: Number of 3DMPG layers
             heads: Number of attention heads
             rbf_kernels: Number of RBF kernels for distance encoding
             rbf_start: Minimum distance for RBF kernel centers
@@ -470,7 +470,7 @@ class EMolGNet(nn.Module):
             pair_init_type_emb_dim: e_ij^(0) 中 Emb(t_i),Emb(t_j) 维度；0 表示仅 RBF（消融）
             use_gradient_checkpointing: 训练时对每层 GNN 使用 activation checkpoint（需与 self.training 同时为 True 才生效）
         """
-        super(EMolGNet, self).__init__()
+        super(MPG3D, self).__init__()
         self.num_layers = num_layers
         self.update_coords = update_coords
         self.output_dim = output_dim or hidden_dim
@@ -483,9 +483,9 @@ class EMolGNet(nn.Module):
             self.edge_embedding = nn.Embedding(num_edge_types, hidden_dim)
         
         
-        # EMolGNet layers
+        # 3DMPG layers
         self.layers = nn.ModuleList([
-            EMolGNetLayer(
+            MPG3DLayer(
                 hidden_dim=hidden_dim,
                 heads=heads,
                 rbf_kernels=rbf_kernels,
@@ -540,20 +540,20 @@ class EMolGNet(nn.Module):
             and self.use_gradient_checkpointing
             and graph_requires_grad
         )
-        # Pass through EMolGNet layers (跨层传递 pair state)
+        # Pass through 3DMPG layers (跨层传递 pair state)
         for layer in self.layers:
             if use_ckpt:
                 if e_ij is None:
                     if edge_attr_emb is None:
                         h, pos_out, e_ij = checkpoint(
-                            partial(_emolgnet_ckpt_hp, layer, edge_index, x),
+                            partial(_mpg3d_ckpt_hp, layer, edge_index, x),
                             h,
                             pos_out,
                             use_reentrant=False,
                         )
                     else:
                         h, pos_out, e_ij = checkpoint(
-                            partial(_emolgnet_ckpt_hpea, layer, edge_index, x),
+                            partial(_mpg3d_ckpt_hpea, layer, edge_index, x),
                             h,
                             pos_out,
                             edge_attr_emb,
@@ -561,7 +561,7 @@ class EMolGNet(nn.Module):
                         )
                 elif edge_attr_emb is None:
                     h, pos_out, e_ij = checkpoint(
-                        partial(_emolgnet_ckpt_hpe, layer, edge_index, x),
+                        partial(_mpg3d_ckpt_hpe, layer, edge_index, x),
                         h,
                         pos_out,
                         e_ij,
@@ -569,7 +569,7 @@ class EMolGNet(nn.Module):
                     )
                 else:
                     h, pos_out, e_ij = checkpoint(
-                        partial(_emolgnet_ckpt_hpeea, layer, edge_index, x),
+                        partial(_mpg3d_ckpt_hpeea, layer, edge_index, x),
                         h,
                         pos_out,
                         e_ij,
@@ -592,19 +592,19 @@ class EMolGNet(nn.Module):
 
 
 if __name__ == "__main__":
-    def test_emolgnet():
+    def test_3DMPG():
         """
-        Test function for EMolGNet model.
+        Test function for 3DMPG model.
         Tests forward pass, output shapes, and basic functionality.
         """
         print("=" * 60)
-        print("Testing EMolGNet Model")
+        print("Testing 3DMPG Model")
         print("=" * 60)
         
         # Set random seed for reproducibility
         torch.manual_seed(42)
         
-        # 与 EMolGNet 类默认一致：512 / 6 / 8 / RBF 96·[0,6]·std_width=1.5
+        # 与 3DMPG 类默认一致：512 / 6 / 8 / RBF 96·[0,6]·std_width=1.5
         num_nodes = 20
         hidden_dim = 512
         num_layers = 6
@@ -617,7 +617,7 @@ if __name__ == "__main__":
         print()
         
         # Create model（其余 RBF 等使用类默认值）
-        model = EMolGNet(
+        model = MPG3D(
             num_node_types=NUM_ATOM_TYPES,
             num_edge_types=NUM_BOND_TYPES,
             hidden_dim=hidden_dim,
@@ -730,7 +730,7 @@ if __name__ == "__main__":
         # Test 5: Model without coordinate update
         print("Test 5: Model without coordinate update")
         print("-" * 60)
-        model_no_coord = EMolGNet(
+        model_no_coord = MPG3D(
             num_node_types=NUM_ATOM_TYPES,
             num_edge_types=NUM_BOND_TYPES,
             hidden_dim=hidden_dim,
@@ -750,4 +750,4 @@ if __name__ == "__main__":
         print("All tests passed! ✓")
         print("=" * 60)
     
-    test_emolgnet()
+    test_3DMPG()

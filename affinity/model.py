@@ -11,7 +11,7 @@ from torch_geometric.nn import radius_graph
 from torch_scatter import scatter_max, scatter_mean, scatter_softmax, scatter_sum
 
 from affinity.data import NUM_RESIDUE_TYPES, clamp_atom_types
-from models.molgnet3d import EMolGNet, rbf_encode_dist
+from models.molgnet3d import MPG3D, rbf_encode_dist
 from utils.molecular_utils import NUM_ATOM_TYPES, NUM_BOND_TYPES
 
 
@@ -66,7 +66,7 @@ def set_requires_grad(module: nn.Module, requires_grad: bool) -> None:
         p.requires_grad = requires_grad
 
 
-def set_encoder_last_layers_trainable(encoder: EMolGNet, last_n: int) -> None:
+def set_encoder_last_layers_trainable(encoder: MPG3D, last_n: int) -> None:
     set_requires_grad(encoder, False)
     if last_n <= 0:
         return
@@ -601,7 +601,7 @@ class AffinityScorerModel(nn.Module):
         self.register_buffer("y_mean", torch.tensor(float(y_mean), dtype=torch.float32))
         self.register_buffer("y_std", torch.tensor(float(y_std), dtype=torch.float32))
 
-        self.encoder_lig = EMolGNet(
+        self.encoder_lig = MPG3D(
             num_node_types=num_atom_types,
             hidden_dim=hidden_dim,
             num_layers=num_layers,
@@ -613,7 +613,7 @@ class AffinityScorerModel(nn.Module):
             output_dim=hidden_dim,
             dropout=dropout,
         )
-        self.encoder_pocket = EMolGNet(
+        self.encoder_pocket = MPG3D(
             num_node_types=num_atom_types,
             hidden_dim=hidden_dim,
             num_layers=num_layers,

@@ -46,7 +46,7 @@ def parse_args() -> argparse.Namespace:
         "--train-model",
         "--train_model",
         dest="train_model",
-        type=str,
+        type=normalize_train_model,
         default="unified",
         choices=MODEL_CHOICES,
         help="Backbone to fine-tune.",
@@ -116,7 +116,7 @@ def parse_args() -> argparse.Namespace:
         dest="use_gradient_checkpointing",
         action=argparse.BooleanOptionalAction,
         default=True,
-        help="Checkpoint EMolGNet layer activations during training. On by default; pass --no-use-gradient-checkpointing to disable.",
+        help="Checkpoint 3DMPG layer activations during training. On by default; pass --no-use-gradient-checkpointing to disable.",
     )
     parser.add_argument("--r-cut", "--r_cut", dest="r_cut", type=float, default=6.0)
     parser.add_argument("--max-num-neighbors", "--max_num_neighbors", dest="max_num_neighbors", type=int, default=32)
@@ -126,7 +126,7 @@ def parse_args() -> argparse.Namespace:
         dest="rbf_kernels",
         type=int,
         default=96,
-        help="RBF count for EMolGNet (must match pretrain checkpoint, e.g. unified_init.pt uses 96).",
+        help="RBF count for 3DMPG (must match pretrain checkpoint, e.g. unified_init.pt uses 96).",
     )
     parser.add_argument("--rbf-start", "--rbf_start", dest="rbf_start", type=float, default=0.0)
     parser.add_argument("--rbf-std-width", "--rbf_std_width", dest="rbf_std_width", type=float, default=1.5)
@@ -189,21 +189,21 @@ def extract_state_dict(raw_ckpt: object) -> Dict[str, torch.Tensor]:
 
 
 def adapt_checkpoint_keys(state_dict: Dict[str, torch.Tensor]) -> Dict[str, torch.Tensor]:
-    emolgnet_root_keys = {"node_embedding", "edge_embedding", "layers", "output_proj"}
+    mpg3d_root_keys = {"node_embedding", "edge_embedding", "layers", "output_proj"}
     adapted: Dict[str, torch.Tensor] = {}
     for key, value in state_dict.items():
         name = key
         if name.startswith("module."):
             name = name[len("module.") :]
         if name.startswith("encoder."):
-            # Legacy pretraining checkpoints often store EMolGNet as encoder.*
+            # Legacy pretraining checkpoints often store 3DMPG as encoder.*
             # Unified fine-tuning expects backbone.encoder.*
             name = "backbone.encoder." + name[len("encoder.") :]
         elif name.startswith("backbone."):
-            # Old conf_gen checkpoints stored EMolGNet directly under backbone.*
+            # Old conf_gen checkpoints stored 3DMPG directly under backbone.*
             # New Unified-based model stores it under backbone.encoder.*
             parts = name.split(".")
-            if len(parts) > 1 and parts[1] in emolgnet_root_keys:
+            if len(parts) > 1 and parts[1] in mpg3d_root_keys:
                 name = "backbone.encoder." + name[len("backbone.") :]
         adapted[name] = value
     return adapted

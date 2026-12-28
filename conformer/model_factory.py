@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Final
 
 import torch
@@ -9,12 +10,12 @@ from torch import nn
 from torch_geometric.nn import radius_graph
 from torch_geometric.typing import WITH_TORCH_CLUSTER
 
-from models.molgnet3d import EMolGNet
+from models.molgnet3d import MPG3D
 from models.unified_model import UnifiedPretrainingModel, _radius_graph_from_registered_op
 from utils.molecular_utils import NUM_ATOM_TYPES
 
 
-MODEL_CHOICES: Final[tuple[str, ...]] = ("unified", "emolgnet")
+MODEL_CHOICES: Final[tuple[str, ...]] = ("unified", "3DMPG")
 
 
 def normalize_train_model(name: str) -> str:
@@ -22,10 +23,12 @@ def normalize_train_model(name: str) -> str:
     aliases = {
         "unified_pretraining": "unified",
         "unified_model": "unified",
-        "molgnet": "emolgnet",
-        "molgnet3d": "emolgnet",
-        "e_molgnet": "emolgnet",
+        "molgnet": "3DMPG",
+        "molgnet3d": "3DMPG",
+        "3dmpg": "3DMPG",
     }
+    # Normalize legacy names from saved training configurations.
+    model_name = re.sub(r"^e_?molgnet$", "molgnet", model_name)
     model_name = aliases.get(model_name, model_name)
     if model_name not in MODEL_CHOICES:
         choices = ", ".join(MODEL_CHOICES)
@@ -33,7 +36,7 @@ def normalize_train_model(name: str) -> str:
     return model_name
 
 
-class EMolGNetConformerBackbone(nn.Module):
+class MPG3DConformerBackbone(nn.Module):
     """Radius-graph wrapper exposing the same encode interface as Unified."""
 
     def __init__(
@@ -56,7 +59,7 @@ class EMolGNetConformerBackbone(nn.Module):
         self.rbf_kernels = rbf_kernels
         self.rbf_start = rbf_start
         self.rbf_std_width = rbf_std_width
-        self.encoder = EMolGNet(
+        self.encoder = MPG3D(
             num_node_types=NUM_ATOM_TYPES,
             num_edge_types=None,
             hidden_dim=hidden_dim,
@@ -124,6 +127,6 @@ def build_conformer_backbone(
     if model_name == "unified":
         backbone = UnifiedPretrainingModel(**common_kwargs)
     else:
-        backbone = EMolGNetConformerBackbone(**common_kwargs)
+        backbone = MPG3DConformerBackbone(**common_kwargs)
     backbone.train_model = model_name
     return backbone

@@ -1,7 +1,7 @@
 # 3DMPG
 
 3DMPG learns molecular representations from atom types and 3D coordinates.
-It pretrains a shared E(3)-equivariant **EMolGNet** encoder on isolated
+It pretrains a shared E(3)-equivariant 3DMPG encoder on isolated
 molecules. Only the affinity and docking tasks use protein–ligand supervision.
 
 | Task | Output | Training entry point |
@@ -14,7 +14,7 @@ molecules. Only the affinity and docking tasks use protein–ligand supervision.
 
 ## Framework
 
-EMolGNet builds a radius graph from atomic coordinates and updates atom
+3DMPG builds a radius graph from atomic coordinates and updates atom
 features, pair representations and coordinates at each layer.
 
 1. **Masked recovery** reconstructs masked atom types, clean coordinates and

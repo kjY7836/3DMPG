@@ -2131,8 +2131,8 @@ def main():
     parser.add_argument("--max_train_samples", type=int, default=None)
     parser.add_argument("--max_valid_samples", type=int, default=None)
     
-    # Model (EMolGNet parameters)
-    parser.add_argument("--hidden_dim", type=int, default=512)        # 与 molgnet3d.EMolGNet 默认一致
+    # Model (3DMPG parameters)
+    parser.add_argument("--hidden_dim", type=int, default=512)        # 与 molgnet3d.MPG3D 默认一致
     parser.add_argument("--num_layers", type=int, default=6)
     parser.add_argument("--heads", type=int, default=8)
     parser.add_argument("--r_cut", type=float, default=6.0)        # 截断距离，同时作为 RBF rbf_stop
@@ -2143,7 +2143,7 @@ def main():
     parser.add_argument(
         "--gradient_checkpointing",
         action="store_true",
-        help="对 EMolGNet 各层使用 activation checkpoint（省显存、增算力）；仅在 self.training 且存在需 autograd 的张量时生效",
+        help="对 3DMPG 各层使用 activation checkpoint（省显存、增算力）；仅在 self.training 且存在需 autograd 的张量时生效",
     )
     
     # Strategy parameters
