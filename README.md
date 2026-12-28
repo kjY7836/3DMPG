@@ -1,20 +1,18 @@
 # 3DMPG
 
 3DMPG learns molecular representations from atom types and 3D coordinates.
-It pretrains a shared E(3)-equivariant 3DMPG encoder on isolated
-molecules. Only the affinity and docking tasks use protein–ligand supervision.
 
-| Task | Output | Training entry point |
-|---|---|---|
-| [Pretraining](#pretraining) | Shared encoder weights | [pretrain.sh](pretrain.sh) |
-| [ADMET](#admet) | Molecular property predictions | [train.py](admet/train.py) |
-| [Conformer generation](#conformer-generation) | 3D molecular conformers | [train.py](conformer/train.py) |
-| [Binding affinity](#binding-affinity) | Predicted pK | [train.py](affinity/train.py) |
-| [Docking](#docking) | Initial ligand rotation and translation | [train.py](docking/train.py) |
+| Task | Objective | Training entry point |
+| --- | --- | --- |
+| [Pretraining](#pretraining) | Learn a shared encoder for 3D molecular structures | [pretrain.sh](pretrain.sh) |
+| [ADMET](#admet) | Predict ADMET properties by classification or regression | [train.py](admet/train.py) |
+| [Conformer generation](#conformer-generation) | Generate 3D molecular conformers | [train.py](conformer/train.py) |
+| [Binding affinity](#binding-affinity) | Predict protein–ligand binding affinity | [train.py](affinity/train.py) |
+| [Docking](#docking) | Predict the initial ligand rotation and translation relative to the protein | [train.py](docking/train.py) |
 
 ## Framework
 
-3DMPG builds a radius graph from atomic coordinates and updates atom
+The E(3)-equivariant encoder builds a radius graph from atomic coordinates and updates atom
 features, pair representations and coordinates at each layer.
 
 1. **Masked recovery** reconstructs masked atom types, clean coordinates and
@@ -23,9 +21,9 @@ features, pair representations and coordinates at each layer.
 3. **Pose refinement** uses predicted keypoints and a differentiable Kabsch
    transform to restore a displaced fragment's pose.
 
-The default [pretraining schedule](pretrain.sh) introduces these objectives
-one at a time in the order shown. In the fourth stage, the encoder continues
-training on all three objectives with a lower weight on pose refinement.
+The default [schedule](pretrain.sh) starts with masked recovery, adds fragment
+scoring after one epoch and introduces pose refinement halfway through epoch 2.
+After one epoch of joint training, the scheduled refinement loss weight drops from 0.25 to 0.10.
 
 ## Installation
 
@@ -48,13 +46,13 @@ Download the data separately. This repository excludes datasets, split files
 and checkpoints. Follow the dataset licenses for both source and derived data.
 
 | Workflow | Dataset and role | Source |
-|---|---|---|
-| Unified pretraining | RDKit conformers for approximately 19 million Uni-Mol molecules | [Uni-Mol data release](https://github.com/deepmodeling/Uni-Mol/blob/main/unimol/README.md#uni-mols-3d-conformation-data) |
+| --- | --- | --- |
+| Pretraining | RDKit conformers for approximately 19 million Uni-Mol molecules | [Uni-Mol data release](https://github.com/deepmodeling/Uni-Mol/blob/main/unimol/README.md#uni-mols-3d-conformation-data) |
 | ADMET | PharmaBench with eleven classification/regression tasks using its supplied scaffold split labels | [PharmaBench dataset](https://doi.org/10.6084/m9.figshare.25559469.v1) |
 | Conformer generation | GEOM-QM9 and GEOM-Drugs conformer ensembles | [GEOM dataset](https://doi.org/10.7910/DVN/JNGTDF) |
-| Binding affinity and RT Docking | PDBbind general set v2020 | [PDBbind website](https://www.pdbbind-plus.org.cn/) |
+| Binding affinity and docking | PDBbind general set v2020 | [PDBbind website](https://www.pdbbind-plus.org.cn/) |
 | Binding-affinity evaluation | CASF-2016 core set | [CASF-2016 website](https://www.pdbbind-plus.org.cn/) |
-| RT Docking split | Time split and no-ligand-overlap training subset introduced by EquiBind | [EquiBind split source](https://github.com/HannesStark/EquiBind/tree/main/data) |
+| Docking split | Time split and no-ligand-overlap training and validation splits introduced by EquiBind | [EquiBind split source](https://github.com/HannesStark/EquiBind/tree/main/data) |
 
 ## Pretraining
 
@@ -79,11 +77,11 @@ the launcher paths. Docking expects `unified_encoder_init.pt` in the root.
 
 ### ADMET
 
-Generate PharmaBench conformers with [smiles_to_3d.py](admet/smiles_to_3d.py),
-then train and evaluate the Ames classifier. Keep the supplied test set fixed
-and select validation scaffolds from the training set.
+Place the PharmaBench CSV files in `admet/data/`. The Ames example uses the
+supplied test split and selects validation scaffolds from the training split.
 
 ```bash
+python admet/smiles_to_3d.py
 bash admet/train.sh
 bash admet/evaluate.sh
 ```
@@ -93,13 +91,13 @@ such as `python admet/train.py --task cyp_2c9`.
 
 ### Conformer generation
 
-Place the GEOM splits under `conformer/data/conformation_generation/`
-in the `qm9/` and `drugs/` subdirectories. Each evaluation uses the checkpoint
-with the lowest validation loss.
+Place `train.lmdb`, `valid.lmdb` and `test_data_200.pkl` in each dataset directory
+under `conformer/data/conformation_generation/` (`qm9/` and `drugs/`).
+The evaluation scripts build `test.lmdb` from the reference file and use the
+checkpoint with the lowest validation loss.
 
-**Archived checkpoints.** The QM9 run used a learning rate of `3e-5` and
-the Drugs run disabled dropout. To reproduce those runs, adjust the
-corresponding settings in the fine-tuning scripts below.
+To match the archived runs, set `--lr 3e-5` in `finetune_qm9.sh` and
+`--dropout 0` in `finetune_drugs.sh`.
 
 ```bash
 bash conformer/finetune_qm9.sh
@@ -110,10 +108,12 @@ bash conformer/evaluate_drugs.sh
 
 ### Binding affinity
 
-Place PDBbind in `docking/data/r2020/` and CASF-2016 in
-`docking/data/CASF-2016/`. Exclude CASF complexes from training and validation
-by PDB code. Generate decoys using the same split as training. After model
-selection, check the checkpoint path in [evaluate_casf.sh](affinity/evaluate_casf.sh).
+The default training targets are pKi, pKd and pIC₅₀, computed as −log₁₀ of
+the reported concentration in molar units.
+
+Place PDBbind in `docking/data/r2020/` and CASF-2016 in `docking/data/CASF-2016/`.
+Use the same split for decoy generation and training, excluding CASF complexes
+by PDB code from both training and validation.
 
 ```bash
 bash affinity/prepare_decoys.sh
@@ -123,10 +123,13 @@ bash affinity/evaluate_casf.sh
 
 ### Docking
 
-Use PDBbind under `docking/data/r2020/` and place the EquiBind time split
-files in `docking/data_splits/`. After training, copy the selected checkpoint
-to `docking/checkpoints/rt_initializer_best.pt` and place the GNINA executable
-at `docking/evaluation/gnina`, or update [evaluate.sh](docking/evaluation/evaluate.sh).
+Place PDBbind in `docking/data/r2020/` and the EquiBind split files in
+`docking/data_splits/`. The model predicts a rotation and translation to
+initialize the ligand pose. Evaluation uses GNINA at `docking/evaluation/gnina`.
+
+Before evaluation, set `--checkpoint` in [evaluate.sh](docking/evaluation/evaluate.sh)
+to `../checkpoints/pdbbind_timesplit_rt_protein_chains/rt_initializer_best.pt`
+to use the best checkpoint saved by [train.sh](docking/train.sh).
 
 ```bash
 bash docking/train.sh
