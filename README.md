@@ -67,7 +67,7 @@ encoder weights in `checkpoints512/`.
 
 ## Downstream tasks
 
-The ADMET, conformer and affinity launchers read `epoch_3_encoder.pt` from
+The ADMET, conformer and affinity launchers read `pretrian.pt` from
 the repository root. Copy it from `checkpoints512/` after epoch 3 or update
 the launcher paths. Docking expects `unified_encoder_init.pt` in the root.
 

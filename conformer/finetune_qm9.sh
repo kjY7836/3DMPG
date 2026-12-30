@@ -7,7 +7,7 @@ python train.py \
   --device cuda:0 \
   --train-lmdb data/conformation_generation/qm9/train.lmdb \
   --valid-lmdb data/conformation_generation/qm9/valid.lmdb \
-  --ckpt ../epoch_3_encoder.pt \
+  --ckpt ../pretrian.pt \
   --save-dir runs/geom_qm9 \
   --train-model unified \
   --save-every-epochs 5 \

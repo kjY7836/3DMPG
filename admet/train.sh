@@ -6,7 +6,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 python train.py \
   --task ames \
   --data-3d-root 3Ddata \
-  --pretrained ../epoch_3_encoder.pt \
+  --pretrained ../pretrian.pt \
   --output-dir outputs \
   --device cuda:0 \
   --seed 42 \

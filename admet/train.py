@@ -51,7 +51,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Fine-tune 3D-MPG on one 3D ADMET property")
     parser.add_argument("--task", "--dataset", default="ames", choices=list(TASKS))
     parser.add_argument("--data-3d-root", type=Path, default=MODULE_DIR / "3Ddata")
-    parser.add_argument("--pretrained", type=Path, default=PROJECT_ROOT / "epoch_3_encoder.pt")
+    parser.add_argument("--pretrained", type=Path, default=PROJECT_ROOT / "pretrian.pt")
     parser.add_argument("--output-dir", type=Path, default=MODULE_DIR / "outputs")
     parser.add_argument("--allow-partial-load", action="store_true")
 

@@ -78,7 +78,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Sequentially train and test all 3D ADMET tasks")
     parser.add_argument("--tasks", nargs="+", choices=TASK_ORDER, default=TASK_ORDER)
     parser.add_argument("--device", default="cuda:1")
-    parser.add_argument("--pretrained", type=Path, default=PROJECT_ROOT / "epoch_3_encoder.pt")
+    parser.add_argument("--pretrained", type=Path, default=PROJECT_ROOT / "pretrian.pt")
     parser.add_argument("--data-3d-root", type=Path, default=MODULE_DIR / "3Ddata")
     parser.add_argument("--output-dir", type=Path, default=MODULE_DIR / "outputs")
     parser.add_argument(

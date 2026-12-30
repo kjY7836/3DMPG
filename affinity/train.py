@@ -274,7 +274,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--device", type=str, default="cuda")
 
     p.set_defaults(
-        unified_init=default_path("epoch_3_encoder.pt"),
+        unified_init=default_path("pretrian.pt"),
         epochs=90,
         stage1_epochs=15,
         stage2a_epochs=8,

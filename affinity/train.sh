@@ -26,7 +26,7 @@ python train.py \
   --reload_best_before_stage3 \
   --stage2b_rmse_tolerance 0.05 \
   --stage2b_pearson_tolerance 0.01 \
-  --unified_init ../epoch_3_encoder.pt \
+  --unified_init ../pretrian.pt \
   --epochs 90 \
   --stage1_epochs 15 \
   --stage2a_epochs 8 \
