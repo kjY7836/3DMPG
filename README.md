@@ -2,13 +2,13 @@
 
 3DMPG learns molecular representations from atom types and 3D coordinates.
 
-| Task | Objective | Training entry point |
-| --- | --- | --- |
-| [Pretraining](#pretraining) | Learn a shared encoder for 3D molecular structures | [pretrain.sh](pretrain.sh) |
-| [ADMET](#admet) | Predict ADMET properties by classification or regression | [train.py](admet/train.py) |
-| [Conformer generation](#conformer-generation) | Generate 3D molecular conformers | [train.py](conformer/train.py) |
-| [Binding affinity](#binding-affinity) | Predict protein–ligand binding affinity | [train.py](affinity/train.py) |
-| [Docking](#docking) | Predict the initial ligand rotation and translation relative to the protein | [train.py](docking/train.py) |
+| Task                                          | Objective                                                                   | Training entry point           |
+| --------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------ |
+| [Pretraining](#pretraining)                   | Learn a shared encoder for 3D molecular structures                          | [pretrain.sh](pretrain.sh)     |
+| [ADMET](#admet)                               | Predict ADMET properties by classification or regression                    | [train.py](admet/train.py)     |
+| [Conformer generation](#conformer-generation) | Generate 3D molecular conformers                                            | [train.py](conformer/train.py) |
+| [Binding affinity](#binding-affinity)         | Predict protein–ligand binding affinity                                     | [train.py](affinity/train.py)  |
+| [Docking](#docking)                           | Predict the initial ligand rotation and translation relative to the protein | [train.py](docking/train.py)   |
 
 ## Framework
 
@@ -21,14 +21,10 @@ features, pair representations and coordinates at each layer.
 3. **Pose refinement** uses predicted keypoints and a differentiable Kabsch
    transform to restore a displaced fragment's pose.
 
-The default [schedule](pretrain.sh) starts with masked recovery, adds fragment
-scoring after one epoch and introduces pose refinement halfway through epoch 2.
-After one epoch of joint training, the scheduled refinement loss weight drops from 0.25 to 0.10.
 
 ## Installation
 
 The reference environment uses Linux, Python 3.10, PyTorch 2.8.0 and CUDA 12.8.
-The pinned PyTorch Geometric extensions require matching PyTorch and CUDA versions.
 
 ```bash
 conda create -n 3dmpg python=3.10 -y
@@ -45,14 +41,14 @@ Docking evaluation requires GNINA, Open Babel (`obabel`, `obrms`) and Reduce.
 Download the data separately. This repository excludes datasets, split files
 and checkpoints. Follow the dataset licenses for both source and derived data.
 
-| Workflow | Dataset and role | Source |
-| --- | --- | --- |
-| Pretraining | RDKit conformers for approximately 19 million Uni-Mol molecules | [Uni-Mol data release](https://github.com/deepmodeling/Uni-Mol/blob/main/unimol/README.md#uni-mols-3d-conformation-data) |
-| ADMET | PharmaBench with eleven classification/regression tasks using its supplied scaffold split labels | [PharmaBench dataset](https://doi.org/10.6084/m9.figshare.25559469.v1) |
-| Conformer generation | GEOM-QM9 and GEOM-Drugs conformer ensembles | [GEOM dataset](https://doi.org/10.7910/DVN/JNGTDF) |
-| Binding affinity and docking | PDBbind general set v2020 | [PDBbind website](https://www.pdbbind-plus.org.cn/) |
-| Binding-affinity evaluation | CASF-2016 core set | [CASF-2016 website](https://www.pdbbind-plus.org.cn/) |
-| Docking split | Time split and no-ligand-overlap training and validation splits introduced by EquiBind | [EquiBind split source](https://github.com/HannesStark/EquiBind/tree/main/data) |
+| Workflow                     | Dataset and role                                                                                 | Source                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Pretraining                  | RDKit conformers for approximately 19 million Uni-Mol molecules                                  | [Uni-Mol data release](https://github.com/deepmodeling/Uni-Mol/blob/main/unimol/README.md#uni-mols-3d-conformation-data) |
+| ADMET                        | PharmaBench with eleven classification/regression tasks using its supplied scaffold split labels | [PharmaBench dataset](https://doi.org/10.6084/m9.figshare.25559469.v1)                                                   |
+| Conformer generation         | GEOM-QM9 and GEOM-Drugs conformer ensembles                                                      | [GEOM dataset](https://doi.org/10.7910/DVN/JNGTDF)                                                                       |
+| Binding affinity and docking | PDBbind general set v2020                                                                        | [PDBbind website](https://www.pdbbind-plus.org.cn/)                                                                      |
+| Binding-affinity evaluation  | CASF-2016 core set                                                                               | [CASF-2016 website](https://www.pdbbind-plus.org.cn/)                                                                    |
+| Docking split                | Time split and no-ligand-overlap training and validation splits introduced by EquiBind           | [EquiBind split source](https://github.com/HannesStark/EquiBind/tree/main/data)                                          |
 
 ## Pretraining
 
